@@ -1,7 +1,7 @@
 ---
 type: report
 status: review
-updated: 2026-11-24
+updated: 2026-11-30
 tags: [report, basebs, handover, topology, cmdb, inventory]
 ---
 # BaseBS — Tổng quan hạ tầng (Master Overview)
@@ -107,6 +107,8 @@ Liên kết: [[VDC-VNPT]] · [[FDC-FPT]] · [[VietinBank]] · [[Eximbank]] · [[
 ## 2. Sơ đồ kết nối
 
 ### 2.1 Tổng thể (WAN / VPN / cloud)
+
+> Bản vẽ Whiteboard (30/11/2026): DC, IPsec liên DC qua hub VDC, kênh riêng khách hàng, dịch vụ public theo DC: https://claude.ai/artifact/Wp3oXHDrHMue3B1Rtd5Uyn
 
 Nét liền là quan hệ có bằng chứng CLI/config. Nét đứt là inventory hoặc suy luận.
 
