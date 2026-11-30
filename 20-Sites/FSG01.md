@@ -1,7 +1,7 @@
 ---
 type: site
 status: unverified
-updated: 2026-11-25
+updated: 2026-11-30
 tags: [site, fpt, hcm, basebs]
 ---
 # FSG01 — FPT Tân Thuận DC4 (HCM)
@@ -50,6 +50,22 @@ Nguồn: [2N] x01 (PowerCLI live) + x11. Host .186/.188 đặt ở rack DC4-C6 [
 | VNXe3200 #1 | 10.0.4.11 | ≈ 32 TB | [2N] |
 | VNXe3200 #2 ("VNXe2", lỗi ngày 11/11) | 10.0.4.12 | ≈ 25 TB | [2N] |
 | Unity380XT | 10.0.4.10 | ≈ 91 TB; FAST Cache 2 SSD "không nhận" | [2N] / [1N] x14 |
+
+## Vị trí U thiết bị voice (sơ đồ rack-layout.xlsx Đăng gửi 2026-11-30)
+Sơ đồ vẽ mỗi thiết bị voice cao 1U, nhưng chiều cao thật có thể lớn hơn (C3900 / G450 theo datasheet thường 2–3U) → cần FPT xác nhận khi báo U chính xác.
+
+| Rack | U | Nhãn trên sơ đồ | Suy ra | Nhãn |
+|---|---|---|---|---|
+| DC4-C6 | U23 | VOICE-GW-01_10.138.139.5… | C3900 VGW01 10.138.139.51 (PCCE1 / E1) | [1N] sơ đồ + DeviceList (IP bị cắt chữ) |
+| DC4-C6 | U2 | NET.VOICEGW.02_10.138.13… | C3900 VGW02 10.138.139.52 (PCCE1 / E1) | [SL] IP bị cắt chữ |
+| DC4-C5 | U28 | b1-gw2-10-138-173-81 | Avaya G450 (b1-gw2) | [1N] |
+| DC4-C5 | U26 | 10.138.173.81 | Avaya G450 / gateway cùng IP .81 (trùng nhãn với U28?) | [1N] |
+| DC4-C5 | U11 | VOICE-GW-03_10.138.173.5… | C8200 10.138.173.56 (SIP) | [2N] sơ đồ + BG |
+| DC4-C5 | U10 | VOICE-GW-04_10.138.70.11 | C8200 10.138.70.11 (SIP) | [2N] sơ đồ + BG |
+
+Patton-HDF1/HDF2 (có trên port map ExtSW) **không xuất hiện** trên sơ đồ C5/C6.
+
+**2026-11-30 — anh Phong xác nhận (Webex):** E1 của [[HD-SAISON]] cắm trên **Avaya G450** (FPT chỉ còn 1 con, IP .81 hoặc .75), chiếm **3U**. Khớp với sơ đồ: DC4-C5 **U26–U28** (nhãn U28 b1-gw2-10-138-173-81, U26 10.138.173.81). IP .75 không có trên sơ đồ → nhiều khả năng là .81 [SL].
 
 ## Khách hàng / dịch vụ
 - **[[HD-SAISON]]**: FDCHCM-Prod (Asterisk 173.112/.165, LCM, Nginx, Calabrio); SG02 HDS_Cn247s standby.
