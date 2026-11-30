@@ -1,7 +1,7 @@
 ---
 type: site
 status: unverified
-updated: 2026-11-25
+updated: 2026-11-30
 tags: [site, fpt, hanoi, basebs, hdss]
 ---
 # FHN02 — FPT Phạm Văn Bạch, Hà Nội (rack L06-M3)
@@ -78,7 +78,8 @@ Thuộc [[FDC-FPT]]. Báo cáo tổng: [[BaseBS-Infra-Master-Overview]] §3.5. I
 - VLAN nội bộ (Internal, VLAN = octet 3, gateway 10.199.X.1): 80 Backup, 90 Database, 110 MGT, 120 System, 180 Interaction, 181 Ibox, 182 Application, 183 DMZ-Int, 184 DMZ-Ext, 185 uCRM, 186 Cn247, 187 IC, 188 LCM, 189 WFM.
 - **Chưa có dải 172.31.x nào ở PVB.** Subnet VTB mới đề xuất: **VLAN 291 – 172.31.91.0/24**, gateway 172.31.91.1 (theo quy ước VLAN VTB = 200 + octet 3 ở Duy Tân).
 
-### Kênh transit Metro Duy Tân ↔ PVB (đề xuất, chưa triển khai)
+### Kênh transit Metro Duy Tân ↔ PVB (đề xuất cũ: 30/11 sếp chốt không thuê)
+- **30/11 (Đăng xác nhận):** sếp chốt không thuê kênh Metro vì không muốn phát sinh chi phí. Kết nối Duy Tân ↔ PVB vẫn là IPsec qua hub VDC; quy hoạch bên dưới chỉ giữ để tham khảo.
 - **10.179.254.0/30** (dải mới, đã kiểm tra chưa dùng trên 2 ExtSW và 2 FortiGate ngày 24/11): FHN1.ExtSW Gi1/0/20 **.1** ↔ FHN2.ExtSW Gi1/0/21 **.2** (routed port; hoặc Gi1/1/1 nếu FPT giao quang BX, đầu FPT cần BX10-D). Không dùng lại 10.179.255.4/30.
 - Chi tiết route + policy: Sheet https://claude.ai/artifact/EqgKL7TgkeRU8bFXoXbkbW (tab Quy hoạch IP, Luồng mạng & FW). Triển khai qua `change-request`.
 

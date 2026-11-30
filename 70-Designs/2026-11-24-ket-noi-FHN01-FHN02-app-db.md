@@ -1,12 +1,14 @@
 ---
 type: design
 status: draft
-updated: 2026-11-24
+updated: 2026-11-30
 tags: [design, network, inter-dc, metronet, fhn01, fhn02, postgresql]
 ---
 # Đánh giá kết nối Duy Tân (FHN01) ↔ Phạm Văn Bạch (FHN02) cho mô hình App–DB tách site
 
 Liên quan: [[_VTB-CRMv4-DB]] · [[FHN01]] · [[FHN02]] · [[BaseBS-Infra-Master-Overview]] · [[VietinBank]] (có note "kiến trúc UCRM giữa PVB và Duy Tân") · [[HD-SAISON]]
+
+> ✅ **Quyết định 30/11 (Đăng xác nhận): sếp chốt KHÔNG thuê kênh Metro giữa 2 DC** (không phát sinh chi phí). Phương án B / C (cần kênh Metro) dừng; mô hình đang theo xem [[2026-11-24-danh-gia-trien-khai-ucrm-v5-HA]] (E', chạy qua IPsec hiện có).
 
 ## 1. Yêu cầu (nguồn: email "Hỗ trợ về việc kết nối giữa 2 site FPT Duy Tân - FPT Phạm Văn Bạch !", 18–23/11/2026, hộp thư dangtp@basebs.com, đọc ngày 2026-11-24)
 - **Đề bài** (anh Phong, Head of Service Delivery, gửi FPT DC – anh Trí ngày 18/11):

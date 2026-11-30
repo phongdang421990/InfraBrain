@@ -37,7 +37,7 @@ Nguồn: [[BaseBS-Infra-Master-Overview]], [[2026-11-24-vsphere-health-VDC]], [[
 ### Network
 - FHN01, FHN02: ExtSW + FortiGate live CLI 24/11. HA A-P OK nhưng tắt session pickup (R-023); FortiGate FHN1 uptime 2.969 ngày, FortiOS 5.6.6 (R-024); route backup TPBank qua VNPT trỏ next-hop không tồn tại ([[open-questions]] #22).
 - VDC: review live 18–21/11. FortiGate có 39 policy ALL/accept, trunk nội bộ 1–4094, SSL-VPN / IPsec public (R-009).
-- Kết nối Duy Tân ↔ PVB: đo băng thông App–DB từ Grafana CRM v4; đề xuất Metro FPT 100 Mbps và mô hình DB uCRM v5 (App + DB01 ở Duy Tân, DB02 / DB03 ở PVB) (email 24–25/11).
+- Kết nối Duy Tân ↔ PVB: đo băng thông App–DB từ Grafana CRM v4; đánh giá mô hình DB uCRM v5 (App + DB01 ở Duy Tân, DB02 / DB03 ở PVB) (email 24–25/11). **30/11: sếp chốt không thuê kênh Metro** (Đăng xác nhận); mô hình E' vẫn chạy qua IPsec hiện có.
 
 ### Sự cố, thiết kế, change
 - Sự cố 11/11 FPTDC: dựng lại timeline, đính chính host bị ảnh hưởng (.186, không phải PCCE1), bổ sung SG02 .22 reboot. Root cause chưa chốt (A01–A17 còn mở).
@@ -67,10 +67,17 @@ Nguồn: [[BaseBS-Infra-Master-Overview]], [[2026-11-24-vsphere-health-VDC]], [[
 - Lộ trình nâng cấp vSphere / thay phần cứng (92 thiết bị trong danh sách bảo trì), gia hạn subscription 8 firewall, backup off-site.
 
 ## 4. Cần quản lý quyết / hỗ trợ
-- Metro FPT 100 Mbps Duy Tân–PVB (khoảng 216,7 triệu năm đầu, đã gồm VAT, theo báo giá anh Phong gửi 25/11) và mô hình DB uCRM v5: chờ anh Thanh chốt.
+- Mô hình HA uCRM v5 (E': HA tại Duy Tân, DR ở PVB): chờ chốt. Kênh Metro FPT Duy Tân–PVB: **30/11 sếp chốt không thuê**, không đưa vào đề xuất (Đăng xác nhận).
 - Ngân sách / kế hoạch: RAM hoặc host để HA đạt N+1, nâng cấp vSphere EOL, license firewall, backup off-site.
 - Cửa sổ bảo trì với VTB cho CR NTP PCCE3; lịch go-live uCRM v5 ([[open-questions]] #46).
 - Chủ ứng dụng xác nhận các VM tắt để thu hồi storage.
 
 ## 5. Ngoài infra (vault có ghi)
 - Nâng cấp AICC [[Heineken]] 1.0.11 (27/11); deploy BVBank web portal FE 1.0.15 lên labtest (26/11).
+
+## 6. Báo cáo đã lập (30/11)
+Thư mục `80-Reports/2026-11-30-bao-cao-GD1/`:
+- `BaseBS_Infra_DanhGia_KyThuat_2026-11-30.xlsx`: bản kỹ thuật đầy đủ, 15 sheet (site, vCenter, 31 host ESXi, cluster HA / N+1, datastore, storage array, network & firewall, VM tắt & thu hồi, 35 rủi ro, 40 việc xử lý, công việc đã làm, change & sự cố, câu hỏi mở, nguồn). KPI tính bằng công thức từ các sheet chi tiết.
+- `BaseBS_Infra_BaoCao_GiamDoc_2026-11-30.xlsx`: bản gửi giám đốc, 5 sheet (Tóm tắt, Rủi ro & xử lý 15 nhóm, Tiến độ & kế hoạch, Cần quyết định 7 mục, Phụ lục 35 rủi ro). Không còn mục thuê Metro.
+- `BaseBS_Infra_Handover_DangTP.xlsx`: sheet handover cập nhật 30/11 (GĐ1 xong 30/11, trễ 3 ngày so với mốc 27/11; thêm cột kết quả và hạn mới; 10 việc phát sinh P0–P9; SI-10 AIQC labtest).
+- Thời gian dự kiến trong các file là đề xuất; Đăng chốt trước khi gửi.

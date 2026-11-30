@@ -1,10 +1,12 @@
 ---
 type: design
 status: draft
-updated: 2026-11-24
+updated: 2026-11-30
 tags: [design, ucrm-v5, patroni, postgresql, ha, fhn01, fhn02, capacity]
 ---
 # Đánh giá Compute / Storage / Network và mô hình triển khai uCRM v5 HA
+
+> ✅ **Quyết định 30/11 (Đăng xác nhận): sếp chốt KHÔNG thuê kênh Metro Duy Tân ↔ PVB.** Mô hình E' không phụ thuộc Metro (replication + etcd đi qua IPsec hiện có). Hệ quả cần nhớ: nếu failover sang PVB thì App↔DB chậm (khoảng 30–60 ms), nên bật vSphere HA cho A-App Cluster Duy Tân (cách b ở phần mô hình E'). Các đoạn nói về Metro bên dưới chỉ còn giá trị tham khảo.
 
 > 📂 **Bộ tài liệu hiện hành (mô hình E', 2026-11-24):**
 > - Excel kỹ thuật: `70-Designs/2026-11-24-VTB-uCRMv5-HA-modelE-trien-khai.xlsx` (12 sheet, gồm tài nguyên Duy Tân / PVB; chỉ 2 site).
