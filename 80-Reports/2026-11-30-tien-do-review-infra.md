@@ -78,6 +78,6 @@ Nguồn: [[BaseBS-Infra-Master-Overview]], [[2026-11-24-vsphere-health-VDC]], [[
 ## 6. Báo cáo đã lập (30/11)
 Thư mục `80-Reports/2026-11-30-bao-cao-GD1/`:
 - `BaseBS_Infra_DanhGia_KyThuat_2026-11-30.xlsx`: bản kỹ thuật đầy đủ, 15 sheet (site, vCenter, 31 host ESXi, cluster HA / N+1, datastore, storage array, network & firewall, VM tắt & thu hồi, 35 rủi ro, 40 việc xử lý, công việc đã làm, change & sự cố, câu hỏi mở, nguồn). KPI tính bằng công thức từ các sheet chi tiết.
-- `BaseBS_Infra_BaoCao_GiamDoc_2026-11-30.xlsx`: bản gửi giám đốc, 5 sheet (Tóm tắt, Rủi ro & xử lý 15 nhóm, Tiến độ & kế hoạch, Cần quyết định 7 mục, Phụ lục 35 rủi ro). Không còn mục thuê Metro.
+- `BaseBS_Infra_BaoCao_GiamDoc_2026-11-30.xlsx`: bản gửi giám đốc, 5 sheet (Tóm tắt, Rủi ro & xử lý 14 hạng mục, Tiến độ & kế hoạch, Cần quyết định 3 mục, Phụ lục 32 rủi ro). Viết lại 30/11 theo Đăng: tạm bỏ các nội dung nâng cấp / mua sắm (VMware EOL, thiết bị hết bảo hành, FortiGate FHN1 chưa vá, subscription firewall, thêm RAM / host, backup off-site); network và hạ tầng đều do Team Infra (team của Đăng) nên không tách cột phụ trách. Không có mục thuê Metro. Bản kỹ thuật vẫn giữ đủ các mục này.
 - `BaseBS_Infra_Handover_DangTP.xlsx`: sheet handover cập nhật 30/11 (GĐ1 xong 30/11, trễ 3 ngày so với mốc 27/11; thêm cột kết quả và hạn mới; 10 việc phát sinh P0–P9; SI-10 AIQC labtest).
 - Thời gian dự kiến trong các file là đề xuất; Đăng chốt trước khi gửi.
