@@ -109,6 +109,8 @@ Liên kết: [[VDC-VNPT]] · [[FDC-FPT]] · [[VietinBank]] · [[Eximbank]] · [[
 ### 2.1 Tổng thể (WAN / VPN / cloud)
 
 > Bản vẽ Whiteboard (30/11/2026): DC, IPsec liên DC qua hub VDC, kênh riêng khách hàng, dịch vụ public theo DC: https://claude.ai/artifact/Wp3oXHDrHMue3B1Rtd5Uyn
+>
+> Sơ đồ thiết bị theo DC (Whiteboard, 30/11/2026): router, firewall, ExtSW / IntSW, VoiceGW, từng vCenter với cluster và host, RemoteGW, SAN switch, storage: https://claude.ai/artifact/7uNxZizhCW7cgACLqwmhJQ
 
 Nét liền là quan hệ có bằng chứng CLI/config. Nét đứt là inventory hoặc suy luận.
 
