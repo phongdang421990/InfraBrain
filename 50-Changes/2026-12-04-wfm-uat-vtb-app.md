@@ -1225,6 +1225,7 @@ Thu hồi chứng chỉ trên CA (`certutil -revoke <serial> 4`) chỉ khi cần
 - Pha B: chưa trình.
   - 05/12 ~14:27: Đăng gõ "DUYỆT CR-WFM-APP-B" ngay sau khi pha A xong. **Chưa áp dụng, chưa chạy gì:** pha B mới có bảng B1–B6, chưa có khối lệnh chính xác, rollback và verify cho từng bước; và CR tự ghi G0, G4 chặn pha B, G6 chặn B1, cả 3 gate còn mở (#115, #118, #119, #141, #142). Khi đủ gate (hoặc Đăng tách phần chạy được trước) thì trình pha B đầy đủ và xin duyệt lại bằng cùng mã.
   - 05/12 ~14:30: Đăng gõ "DUYỆT CR-WFM-APP-B1-B2" **trước khi** B1–B2 được viết ra. Ghi nhận là Đăng chọn tách B1–B2; **không** tính là duyệt nội dung. Rev 3.3 viết B1–B2, trình 05/12 ~14:40, chờ Đăng gõ lại "DUYỆT CR-WFM-APP-B1-B2".
+    - **Đã duyệt: 2026-12-06 ~16:57 (UTC+7).** Đăng gõ "DUYỆT CR-WFM-APP-B1-B2" trong chat, sau khi nội dung rev 3.3 đã được trình. Chỉ áp dụng cho B2, B1a, B1b, B1c và rollback đã viết; B3–B6 chưa duyệt. Vì cách ngày trình gần 1 ngày, trước mỗi bước vẫn chạy phần kiểm trước (chỉ đọc) như đã viết.
 
 ## Kết quả thực tế
 | Bước | Thời gian | Kết quả | Đạt? |
