@@ -1,7 +1,7 @@
 ---
 type: site
 status: unverified
-updated: 2026-11-30
+updated: 2026-12-03
 tags: [site, fpt, hcm, basebs]
 ---
 # FSG01 — FPT Tân Thuận DC4 (HCM)
@@ -49,7 +49,7 @@ Nguồn: [2N] x01 (PowerCLI live) + x11. Host .186/.188 đặt ở rack DC4-C6 [
 |---|---|---|---|
 | VNXe3200 #1 | 10.0.4.11 | ≈ 32 TB | [2N] |
 | VNXe3200 #2 ("VNXe2", lỗi ngày 11/11) | 10.0.4.12 | ≈ 25 TB | [2N] |
-| Unity380XT | 10.0.4.10 | ≈ 91 TB; FAST Cache 2 SSD "không nhận" | [2N] / [1N] x14 |
+| Unity380XT | 10.0.4.10 | ≈ 91 TB; FAST Cache 2 SSD "không nhận". 2 SSD này mang P/N 005053269, là mã hợp lệ trong bảng Dell (D4-2SFX-400), nên nghi lỗi do chính ổ. Hỏng 1 ổ 1.8TB ở slot 9 (08/2024) ([[2026-12-03-review-de-xuat-spare-disk-SAN]]) | [2N] / [1N] x14 |
 
 ## Vị trí U thiết bị voice (sơ đồ rack-layout.xlsx Đăng gửi 2026-11-30)
 Sơ đồ vẽ mỗi thiết bị voice cao 1U, nhưng chiều cao thật có thể lớn hơn (C3900 / G450 theo datasheet thường 2–3U) → cần FPT xác nhận khi báo U chính xác.
@@ -87,6 +87,7 @@ Patton-HDF1/HDF2 (có trên port map ExtSW) **không xuất hiện** trên sơ �
 
 ## Cần xác minh
 - CLD.FW / CLD.RNET là gì (SG02 hay SG03)? FG trong rack C5 có trùng serial với FW02 PVB không? (K13, K33)
+- **2026-12-01 (rà CVE-2018-13379):** nếu CLD.FW là FortiGate đang chạy thì cần lấy `get system status` và trạng thái SSL-VPN theo [[fortigate-sslvpn-cve-check]] ([[open-questions]] #66). PA-3020 (PAN-OS 7.0) không thuộc nhóm CVE FortiOS; nếu có GlobalProtect mở ra Internet thì phải rà riêng.
 - Router 877 dùng PPPoE VNPT hay FPT? Public IP của FSG01 là gì? (chưa có bảng Domain cho FSG01)
 - Rack C6 có "VNPT-CORE-SW-01/02" và "LIGHTSMART": đây là thiết bị carrier hay của BaseBS?
 - Ai đã đổi uplink vSwitch trên host .186? (K27)

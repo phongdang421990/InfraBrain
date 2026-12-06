@@ -1,13 +1,21 @@
 ---
 type: customer
 status: unverified
-updated: 2026-11-27
+updated: 2026-12-05
 tags: [customer, bank]
 ---
 # VietinBank (VTB)
 
 ## Chủ đề đang làm
 - [VAULT] Kiến trúc UCRM giữa PVB và Duy Tân: App HA, PostgreSQL HA, MetroNet, giới hạn tài nguyên.
+- [2026-12-01] Triển khai [[AIQC]] 1.0.1 vào UAT VTB (pha 1 Recorded Call only, 2 VM trên host .25): kế hoạch [[2026-12-01-aiqc-1.0.1-vtb-uat]]. Chờ chấp thuận về dữ liệu và egress Internet ([[open-questions]] #57, #58).
+- [2026-12-03] Triển khai **WFM UAT** theo phương án standalone (email anh Phong 02/12). Kế hoạch và CR: [[2026-12-03-wfm-uat-vtb]].
+  - Thiết kế: 1 VM đặt trên disk local của host .26 [[FHN01]], IP 172.31.245.120. Nối HDS UAT .53 và Finesse UAT .56.
+  - CR-WFM-VM: Đăng đã DUYỆT lúc 03/12 13:31 (rev 2). Bước 0 đạt. Bước 1 xong lúc 14:55: ISO Ubuntu 24.04.5 đã lên Infra_SVR.01, đã kiểm hash và chữ ký, nên G5 đạt. G2 đạt 15:12. VM `UAT_WFM_172.31.245.120` tạo lúc 15:22; đến 04/12 đã xong bước 2–12: Ubuntu 24.04.5, `/data` 196 GB, Docker 29.10.1, nftables (SSH chỉ từ VPN 10.69.68.0/24). SSH vào bằng key hoặc mật khẩu (Đăng chốt 04/12, lệch CR). Snapshot S0 chụp 04/12 10:18. Còn: thử SSH bằng mật khẩu. Email báo anh Phong: Đăng gửi lúc 04/12 10:28; anh Thanh trả lời lúc 11:08 bằng tài liệu triển khai. Tài khoản vCenter: dùng phiên `tinn`.
+  - CR-WFM-APP: ngày 04/12 viết lại theo tài liệu triển khai anh Thanh gửi ([[2026-12-04-wfm-review-huong-dan-trien-khai]]). File [[2026-12-04-wfm-uat-vtb-app]] (rev 3; pha P duyệt 04/12, đã chạy xong 04–05/12: nền PostgreSQL, Redis, HAProxy và image WFM tự dựng đúng commit tài liệu nêu; pha A Đăng duyệt 05/12 ~10:33, đang chạy). Hệ thống: [[WFM]].
+    - Pha P (nền): xong 04–05/12. Bước cuối là P4b (cài CA UAT cho container `api`, 05/12 10:22), chạy sau khi đối chiếu fingerprint CA đạt (P-1, [[open-questions]] #141).
+    - Pha A: Đăng duyệt 05/12 ~10:33, **xong 05/12 14:23**; A0–A4 xong (app chạy từ 11:36); A5 chưa đạt vì FE không đăng nhập được (lỗi script điền cấu hình của image FE, #148), rev 3.2 thêm A5a (duyệt và đạt 12:11); đăng nhập root đạt 12:20; A6 (sao lưu 01:30) đạt 12:24; A7 (reboot) đạt 14:23. Image và script DB đã có, đúng commit đã chốt (G1 đạt 05/12; #134–#136).
+    - Pha B: chờ xác nhận phạm vi và tài khoản HDS / Finesse (#115, #118).
 
 ## Hệ thống / kết nối
 *(Bổ sung 2026-11-24 từ [[BaseBS-Infra-Master-Overview]])*
@@ -19,6 +27,7 @@ tags: [customer, bank]
 | Thành phần | PCCE (BE7K side A/B), Calabrio, CRM / uCRM v4 (App 172.31.185.51, DB 90.51–53), LCM (DB 90.81–83), SSO 184.53 / .54, MID / Ibox (DB 90.91 / .92), CTI, NLB, Voiceportal, RemoteGW (pcce3basebs.com), Video call, Recording, WFM, Report, replicate AW-HDS / Nifi / DB | [1N] x18 FDCHN-VTB-Prod + x08 |
 | UAT | 172.31.245.0/24 (AD .20, GW .1), đặt tại Duy Tân | [2N] x18 Domain + nhóm sheet |
 | uCRM v5 (live 2026-11-24) | `VTB_uCRMv5_App01_172.31.185.80` (OL7, 8 vCPU / 8 GB / 60 GB, host .21) + `VTB_uCRMv5_DB01_172.31.90.101` (OL7, 8 vCPU / 16 GB / 600 GB, host .22), đều ở FHN01 A-App Cluster (**không HA**). Đang đánh giá phương án HA với App-2 + Patroni ở PVB: xem [[2026-11-24-ket-noi-FHN01-FHN02-app-db]] | [Live] vCenter Duy Tân |
+| iBOX App (live 02/12) | 172.31.181.51 / .52 (thấy trong sniffer FG FHN1, interface `PCCE3-IBox`, đang gọi api-partner 192.168.7.14:443) và `ibox-app03` 172.31.181.53 (Đăng SSH). Máy .53 không có `tcpdump`. Đích iBOX đang gọi (theo `/etc/hosts` + test TCP từ .53): api-partner 192.168.7.14:443, iam 192.168.6.166:443, **be-voicedna 192.168.7.131:9080** (không phải proxy), Nami 192.168.25.181 (4 tên namisense.ai / namigen.ai) | [Live] CLI FG + SSH 02/12, [[open-questions]] #78 |
 | CRM v4 PostgreSQL (live từ 06/2026) | Percona/Patroni rút gọn 3 VM (thiết kế gốc 11 VM). Node đã biết `VTB_CRMv4_DB_PG02` 172.31.90.32 (primary theo Ngân); `/` 75.94% (452/595 GiB), tăng ~1.2–1.5 GiB/ngày. Xem [[_VTB-CRMv4-DB]] | Webex CCX-CCE 23/11 + Checkmk |
 | Gateway / VLAN (live 24/11) | Gateway mọi dải 172.31.x là **FortiGate External-Primary (FHN1)**. Quy ước VLAN = 200 + octet 3: **PCCE3-DB 172.31.90.0/24 = VLAN 290**, **PCCE3-uCRM 172.31.185.0/24 = VLAN 285**, PCCE3-APP 282, Ext 284, LCM 288, WFM 289, UAT 245… (danh sách đủ: [[FHN01]] mục Network live). VLAN 90/185 là dải 10.179.x của BaseBS, **không phải VTB** | [Live CLI] |
 | Uplink VTB trên FHN1.ExtSW | Gi2/0/16 192.168.5.246 (VNPT main), Gi1/0/16 192.168.9.101 (FPT backup), Gi1/0/17 192.168.253.109 (Intercom); tunnel 59/63/65 dùng 5.5.5.x; route ~30 dải VietinCC/DC qua track 353 (FPT) / 354 (VNPT) / Intercom AD 20 | [Live CLI] |

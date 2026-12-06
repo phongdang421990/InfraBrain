@@ -1,7 +1,7 @@
 ---
 type: report
 status: review
-updated: 2026-11-30
+updated: 2026-12-03
 tags: [report, basebs, handover, topology, cmdb, inventory]
 ---
 # BaseBS — Tổng quan hạ tầng (Master Overview)
@@ -65,7 +65,7 @@ Liên kết: [[VDC-VNPT]] · [[FDC-FPT]] · [[VietinBank]] · [[Eximbank]] · [[
    - Không có bằng chứng restore. VDC có 2 thiết bị QNAP iSCSI ở trạng thái Dead. [2N] x08 + x06.
 4. **Dung lượng và single point of failure của storage.**
    - VDC Unity380_Datastore1 đã dùng 84%.
-   - Unity300 Duy Tân hỏng đĩa liên tục 2024–2025; slot 12 hỏng từ 03/2025 mà chưa có đĩa thay.
+   - Unity300 Duy Tân hỏng đĩa liên tục: 7 ổ 1.8TB từ 09/2024 đến 10/2026. Slot 12 hỏng 03/2025, đã thay khoảng 27/03/2025. VDC Unity380 hỏng 5 ổ 1.8TB từ 08/2024 (R-046). _(Cập nhật 03/12: [[2026-12-03-review-de-xuat-spare-disk-SAN]].)_
    - Linh kiện EMC (đĩa định dạng 520-byte, BBU) rất hiếm. [2N] x06 + x14 + x23.
 5. **Bề mặt tấn công.**
    - SSL-VPN 221.132.28.186:10443 và IPsec .188 public, terminate trên FortiGate VDC.
@@ -462,7 +462,7 @@ Nguồn: [2N] x01 + x11 + rack.
 
 **Storage**: Unity300 CKM00184201856 10.179.110.9 [2N].
 - Raw: Storage Info ghi cache 4×400 GB + RAID5 11×1.8 TB + RAID6 15×6 TB ≈ 110 TB. DeviceList chỉ ghi 5×400 GB + 11×1.8 TB.
-- Lỗi đĩa: 09/2024, 12/2024, 03/2025 (slot 12 chưa thay).
+- Lỗi đĩa 1.8TB: 7 ổ từ 09/2024 đến 10/2026; slot 12 đã thay khoảng 27/03/2025 (cập nhật 03/12, [[2026-12-03-review-de-xuat-spare-disk-SAN]]).
 - x05 ghi "Unity 380": **sai**.
 
 **PCCE3 / VietinBank** (sheet FDCHN-VTB-Prod, khoảng 143 dòng IP):

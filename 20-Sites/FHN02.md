@@ -1,7 +1,7 @@
 ---
 type: site
 status: unverified
-updated: 2026-11-30
+updated: 2026-12-03
 tags: [site, fpt, hanoi, basebs, hdss]
 ---
 # FHN02 — FPT Phạm Văn Bạch, Hà Nội (rack L06-M3)
@@ -31,9 +31,10 @@ Thuộc [[FDC-FPT]]. Báo cáo tổng: [[BaseBS-Infra-Master-Overview]] §3.5. I
 - **Live 2026-11-24** ([[2026-11-24-ket-noi-FHN01-FHN02-app-db]]):
   - vcsa.hn02basebs.com 7.0.3 b22837322; 3 host, 116 VM.
   - HA ON (admission control 35% CPU / 33% RAM), DRS ON ở chế độ **Manual**, EVC Disabled.
-  - RAM 858 / 1,120 GB (77%): .21 71%, **.22 84%**, .23 67%. **Không đạt N+1 về RAM.** Uptime .21 / .22 981 ngày, .23 463 ngày.
+  - RAM 858 / 1,149 GB (75%): .21 71%, **.22 84%**, .23 67%. **Không đạt N+1 về RAM.** Uptime .21 / .22 981 ngày, .23 463 ngày. _(Sửa 03/12: trước ghi "1,120 GB (77%)". vCenter hiển thị 1.12 TB = 1.147–1.149 GB, tức 3 × 383 GB.)_
   - Datastore: **UnityHN02_LUN01 91% (còn 3.36 / 37.81 TB), có alarm**; UnityHN02_LUN02 44% (còn 5.55 / 10 TB). [Live]
 - Unity380 CRK00240415710, 10.199.110.9, ≈ 80 TB raw [2N].
+  - Sheet x14 ghi ổ 1.8TB mang P/N 005053365 (RAID6, 17 ổ). Chưa ghi nhận lần hỏng ổ nào. Array mua năm 2024: cần kiểm tra bảo hành Dell và P/N thực tế trước khi tính vào kho spare chung ([[open-questions]] #131, [[2026-12-03-review-de-xuat-spare-disk-SAN]]).
   - **Live 2026-11-24:** pool `BASEBS_Prod` **50.8 TB usable, Free 2.6 TB, Subscription 94.9%**. 2 datastore VMFS (LUN01 38,720 GB, LUN02 10,240 GB) đã cấp phát khoảng 100%. Khoảng 617 IOPS, SP 8.9%. Data reduction 1:1.
 - uCRM của BaseBS trên PVB: 17 VM (`PROD_UCRM_*`, `PROD_UCRMv4_*`, `PROD_uCRMv5_DB_10.199.90.65`; folder UCRMv5 / UCRMv4-VMs / UCRM-VMs). **Không phải VTB.** [Live]
 - NAS backup `nassvr.hn02basebs.com` 10.199.80.200 / 10.199.110.200 (VM FreeBSD) [1N].
@@ -49,7 +50,7 @@ Thuộc [[FDC-FPT]]. Báo cáo tổng: [[BaseBS-Infra-Master-Overview]] §3.5. I
 - [VAULT] [[VietinBank]] có kiến trúc UCRM giữa PVB và Duy Tân (đang thiết kế).
 
 ## Rủi ro
-- FortiOS 5.6.6 (x21).
+- FortiOS 5.6.6 (x21), **chưa xác minh bằng CLI**; SSL-VPN chưa biết (xem mục FortiGate FHN02 bên dưới; R-036).
 - 3 host cho rất nhiều dịch vụ: cần kiểm tra N+1.
 - Wazuh / NAS chạy dạng VM.
 
@@ -77,6 +78,13 @@ Thuộc [[FDC-FPT]]. Báo cáo tổng: [[BaseBS-Infra-Master-Overview]] §3.5. I
 - `wan1` 10.199.10.110; FW-External (VLAN 20, External) 10.199.20.123; VoiceGW (VLAN 70) 10.199.70.1; loopback DMZ-Ext 10.199.11.101–.103.
 - VLAN nội bộ (Internal, VLAN = octet 3, gateway 10.199.X.1): 80 Backup, 90 Database, 110 MGT, 120 System, 180 Interaction, 181 Ibox, 182 Application, 183 DMZ-Int, 184 DMZ-Ext, 185 uCRM, 186 Cn247, 187 IC, 188 LCM, 189 WFM.
 - **Chưa có dải 172.31.x nào ở PVB.** Subnet VTB mới đề xuất: **VLAN 291 – 172.31.91.0/24**, gateway 172.31.91.1 (theo quy ước VLAN VTB = 200 + octet 3 ở Duy Tân).
+- **FortiOS / SSL-VPN (rà CVE-2018-13379, 2026-12-01):**
+  - Version **chưa xác minh**. x21 ghi 5.6.6. Live 24/11 chỉ có HA status / interface. Không có file export config.
+  - SSL-VPN có bật không: **chưa biết**.
+  - Public 58.186.204.25–.27 trỏ vào app (dc1-api, portal, SIP). Tài liệu không có port-forward SSL-VPN tới `wan1` 10.199.10.110.
+  - Nếu là 5.x và SSL-VPN bật: thuộc dải CVE-2022-42475; riêng 5.6.3–5.6.7 thì thuộc thêm dải CVE-2018-13379.
+  - Việc cần làm: Đăng chạy [[fortigate-sslvpn-cve-check]] mục 2.1 và 2.3 ([[open-questions]] #66). Liên quan R-036.
+  - Kết quả CLI: _(chưa có)_
 
 ### Kênh transit Metro Duy Tân ↔ PVB (đề xuất cũ: 30/11 sếp chốt không thuê)
 - **30/11 (Đăng xác nhận):** sếp chốt không thuê kênh Metro vì không muốn phát sinh chi phí. Kết nối Duy Tân ↔ PVB vẫn là IPsec qua hub VDC; quy hoạch bên dưới chỉ giữ để tham khảo.
@@ -89,3 +97,27 @@ Nguồn: [[2026-11-25-vsphere-health-FSG-FHN]].
 - NTP OK cả 3 host; có VM NTP riêng `BASE_Infra_NTP_10.199.120.21`. Cert hạn 13/03/2029 (.21 / .22), 17/08/2030 (.23).
 - Alarm duy nhất: UnityHN02_LUN01 Critical **từ 19/11/2025** (chưa ack).
 - VM 116 (103 bật / 13 tắt). **Cụm PROD_IC tắt toàn bộ** (App01 / 02, DB01–04, Elk, khoảng 2.5 TB) → ứng viên giải phóng LUN01 (xem [[open-questions]] #28).
+
+## Resource live 2026-12-03 (báo cáo giám đốc)
+Nguồn: vSphere Client chỉ đọc, khoảng 14:05–14:15, phiên `tinn@hn02basebs.com`. Báo cáo: [[2026-12-03-resource-HN-DuyTan-PVB]].
+- **Tổng:** 3 host, **120 VM** (24–25/11 là 116).
+  - CPU 50,72 / 352,93 GHz (14%).
+  - RAM 862,43 / 1.149 GB (75%), còn 286,53 GB.
+  - Lưu trữ 39,45 / 48,75 TB (81%), còn 9,29 TB.
+- **Host:** .21 CPU 9% / RAM 72% (HA Primary); .22 17% / **84%**; .23 13% / 68%.
+- **N+1:** mất 1 host còn 766 GB cho 862 GB đang dùng → **thiếu khoảng 96 GB**. Khi 4 VM mới chạy đủ RAM đã cấu hình thì thiếu khoảng 117 GB.
+- **Datastore:**
+  - LUN01 còn 3,36 / 37,81 TB (91,1%, không đổi).
+  - **LUN02 còn 5,01 / 10 TB (49,9%; 24/11 còn 5,55 TB).**
+  - Local 3 × 318,5 GB trống.
+- **uCRMv5 Cloud + Unify Chat (folder `UCRMv5 - Unify`, PROD, đều trên LUN02):**
+  - Có sẵn từ trước: `PROD_uCRMv5_APP_10.199.185.90` và `PROD_uCRMv5_DB_10.199.90.65`.
+  - **Mới 03/12:**
+    - `PROD_uCRMv5_Node02_10.199.185.91`: 4 vCPU / 4 GB / 60 GB, host .23.
+    - `PROD_uCRMv5_Share_10.199.185.92`: 4 / 6 GB / 120 GB, host .23.
+    - `PROD_uCRMv5_Unify01_10.199.185.93`: 4 / 8 GB / 120 GB, host .23.
+    - `PROD_uCRMv5_DB_Unify01_10.199.90.68`: 4 / 8 GB / 200 GB, host .21, network `Database-90`.
+  - Port group của App / Node / Share / Unify01: `UnifyCRM-185`.
+  - Lúc đọc, `HN02BASEBS\tinn` đang chạy tác vụ "Reconfigure virtual machine".
+  - Bảng kế hoạch Đăng gửi ghi Node02 8 GB RAM và Share 200 GB disk, khác với cấu hình thực tế ([[open-questions]] #124).
+- **uCRMv5 Cloud PROD nằm ở PVB, không ở Duy Tân.** Trái với đính chính 30/11 trong [[2026-11-30-remotegw-ucrmv5-prod-huan-ngan]] ([[open-questions]] #123). Chỉ VTB v5 (172.31.x) nằm ở Duy Tân. CR RemoteGW đã rà lại 03/12: phần B (RemoteGW hn02, 4 VM Cloud) chờ duyệt.

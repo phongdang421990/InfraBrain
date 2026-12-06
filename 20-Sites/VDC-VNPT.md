@@ -1,7 +1,7 @@
 ---
 type: site
 status: unverified
-updated: 2026-11-24
+updated: 2026-12-03
 tags: [site, vnpt, hcm, basebs]
 ---
 # VDC / VNPT — Tân Thuận HCM (rack BX17)
@@ -52,6 +52,9 @@ Site duy nhất có **review live** (CLI / config / vCenter 18–21/11/2026). B�
 ## Storage
 - Unity350F 10.169.110.9 (≈ 16 TB SSD).
 - Unity380 10.169.110.10 (≈ 77 TB): Datastore1 **84%**, Datastore2 58%, Cust_LUN-01, Infra_LUN-01.
+  - S/N CKM01212005591 (2021): RAID5 13×1.8 TB + RAID6 9×6 TB + cache 2×400 GB [2N x14].
+  - **Hỏng 5 ổ 1.8TB từ 08/2024** (slot 8, 10, 7, 0, 14; riêng 11/2026 hỏng 2 ổ). Tất cả đã thay bằng spare P/N 005053154 [1N sheet x14 online, tab DiskSpared 30/11/2026].
+  - Sheet ghi P/N ổ gốc là 005053362, cần đọc lại trên Unisphere. Rủi ro RAID5: [[risk-register]] R-046. Chi tiết: [[2026-12-03-review-de-xuat-spare-disk-SAN]].
 - QNAP iSCSI ×2 ở trạng thái Dead.
 - Nhãn [2N].
 
@@ -63,10 +66,34 @@ Site duy nhất có **review live** (CLI / config / vCenter 18–21/11/2026). B�
 - Backup: 10.169.120.6 hoặc .9 (K31).
 - Nguồn: [2N] x06 + x08 + x18.
 
+## FortiGate: FortiOS và SSL-VPN (rà CVE-2018-13379, 2026-12-01)
+Nguồn:
+- File export config FG VDC `FG201E4Q17901640_20261118_0845.conf`: EV01 của báo cáo x06, lưu ngoài vault (thư mục Downloads của Đăng). Ngày 01/12 chỉ đọc header và các khối SSL-VPN / log / user / HA, đã che secret.
+- x06 sheet `11_VIP_NAT` dòng 9; x21.
+- Cách kiểm và lệnh: [[fortigate-sslvpn-cve-check]].
+
+| Mục | Giá trị | Nguồn / mức xác minh |
+|---|---|---|
+| FortiOS | Header config ghi `FG201E-5.04-FW-build1117-170210`, tức nhánh **5.4** ([KTC] build 1117 = 5.4.4). Dòng `#buildno=5968` không khớp build 1117 (bất thường). Cú pháp HA `set ha-mgmt-interface "mgmt"` là kiểu 5.4 [KTC] | Config 18/11. **Chưa xác minh bằng CLI** |
+| | x21 ghi FortiOS 5.6.6 cho mọi FG → **mâu thuẫn** với config | x21 (lời khai chung) |
+| SSL-VPN | **Bật** trên `wan1` (10.169.10.110), port mặc định (10443, khớp NAT). `source-address "all-Vietnam"` (geography VN). Cert `Fortinet_Factory`. idle-timeout 8 giờ, auth-timeout 72 giờ | Config 18/11 |
+| Public | RNET-01 static NAT 221.132.28.186:10443 → 10.169.10.110:10443. Đang được dùng: VPN của Đăng 10.69.68.8; dev hiepvt 27/11 | x06 (EV02, RNET-01 CLI 18/11); [[2026-11-27-rule-693-vpn-hiepvt-labdb]] |
+| Portal | web-mode bật ở `web-access` (đang là **default-portal**) và `No-Access-Portal`. tunnel-mode bật ở 21 portal. 18 authentication-rule | Config 18/11 |
+| Policy | 71 / 315 policy có srcintf `ssl.root` (gồm nhóm Admin → MGT firewall/ESXi, policy 272 VPN → các DC khác qua IPsec hub) | Config 18/11 |
+| Xác thực | 22 nhóm VPNgrp-* đi qua RADIUS `RADIUS_2FA` 10.169.120.26 (secondary **172.23.90.145, thuộc dải LAB FSG02**). Có khai báo LDAP `DC_10.169.120.20`, nhưng không nhóm VPN nào dùng trực tiếp. 4 user local: 3 disable; **1 đang bật**, gán thẳng ở authentication-rule 20 (portal tunnel-access-GJOY), không 2FA. VPNgrp-AdminLocal gồm 2 user local, đều disable. 2 FortiToken chưa gán ([SL] 2 token miễn phí kèm máy) | Config 18/11 |
+| Quản trị | 2 admin, không trusthost, không 2FA. `wan1` chỉ allowaccess ping, snmp. Không có local-in-policy | Config 18/11 |
+| Log | Disk bật; syslog tới 10.169.120.51:30000 | Config 18/11 |
+| Kết luận CVE | **CVE-2018-13379: chưa kết luận.** 5.4.4 nằm ngoài dải (5.4.6–5.4.12); nếu thực tế là 5.6.6 thì nằm trong dải. **CVE-2022-42475** (Fortinet ghi 5.4 / 5.6 "all versions", RCE trước xác thực, đã bị khai thác) và **CVE-2018-13382** (có 1 user local đang bật): **thuộc dải dù là 5.4 hay 5.6** → [[risk-register]] R-036, CR nháp [[2026-12-01-fortigate-vdc-sslvpn-cve]] | Advisory Fortinet + config 18/11 |
+| Còn thiếu | `get system status`, `diagnose debug crashlog read`, log VPN / system, `show running-config \| include 10443` trên RNET-01 | Đăng chạy theo runbook ([[open-questions]] #66) |
+
+Kết quả CLI (Đăng chạy, điền theo mẫu ở mục 4 của runbook):
+- _(chưa có)_
+
 ## Rủi ro
-Xem [[risk-register]]: chứng chỉ ESXi hết hạn, ESXi 6.0 / vCenter 6.7, datastore 84%, Po26 suy giảm, 39 policy ALL, NAT 2 tầng, SSL-VPN public.
+Xem [[risk-register]]: chứng chỉ ESXi hết hạn, ESXi 6.0 / vCenter 6.7, datastore 84%, Po26 suy giảm, 39 policy ALL, NAT 2 tầng, SSL-VPN public, **SSL-VPN trên FortiOS 5.x hết hỗ trợ (R-036)**.
 
 ## Cần xác minh
+- **`get system status` FG VDC** (version thật: config 18/11 ghi 5.4, x21 ghi 5.6.6) và crashlog sslvpnd ([[fortigate-sslvpn-cve-check]]).
 - Live `get system ha status`; IP mgmt FG02.
 - Thiết bị 10.169.10.100 "FPT Gateway" là gì?
 - Model RNET-02, và .10.101 có còn dùng không (K10)?
