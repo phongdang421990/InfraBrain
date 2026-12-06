@@ -6,6 +6,8 @@ tags: [runbook, ucrm, ucrm-v5, vietbank, uat, onsite, offline, rhel9, postgresql
 ---
 # VietBank uCRM 5.1.0 UAT standalone (App01 + DB01): runbook thực thi onsite, không Internet
 
+> **Bản mang đi onsite 07/12: [[vietbank-ucrm-uat-huong-dan-trien-khai]]** (cùng số khối K0–K20, có phiếu yêu cầu IT VietBank, lịch trình, giải thích từng lệnh). Sửa lệnh ở runbook này thì sửa cả bản hướng dẫn.
+>
 > **Đã diễn tập uCRM trên LAB RHEL 9.4 ngày 06/12/2026; chưa diễn tập trên RHEL 9.8 và DWH.**
 > - Bản này rút gọn từ runbook nháp [[vietbank-ucrm-uat-standalone-offline]] (gọi tắt "runbook cũ") và đã sửa theo kết quả LAB ở [[2026-12-05-ucrm-5.1.0-lab-app]] (CR pha 2). VM LAB dựng ở [[2026-12-04-ucrm-5.1.0-lab-standalone]] (CR pha 1).
 > - Chỉ chạy trên máy VietBank khi CR onsite (`50-Changes/<ngày>-vietbank-ucrm-uat-build.md`) đã được Đăng gõ "DUYỆT" và VietBank phê duyệt.
@@ -43,7 +45,7 @@ Khách hàng: [[VietBank]] · Câu hỏi mở: [[open-questions]] · Rủi ro: [
 | V5 | NTP, DNS nội bộ | IP NTP server nội bộ. Gói `chrony` **không có sẵn** trên RHEL minimal, runbook cài từ repo OS [LAB 06/12] | K4 |
 | V6 | Rule firewall mạng | Theo runbook cũ §5.1, phần uCRM: client → App01:443; App01 → DB01:5432; admin → App01, DB01:22; admin (DBA) → DB01:5432; App01, DB01 → DNS, NTP (và repo nếu dùng repo mạng); client và App01 → `cn247.basebs.com` 10.169.90.58:443 (CTI, phía BaseBS cũng cần rule qua net-warden). CTI → App01:8585 chờ #113 | K15, nghiệm thu |
 | V7 | Quyền | Tài khoản sudo trên 2 VM; **console dự phòng** (vCenter/iLO) khi mất SSH; quyền nhận file (SFTP qua jump host hoặc media đã quét) | K1 |
-| V8 | Snapshot | IT chụp snapshot 2 VM trước K3, ghi tên và giờ vào CR (rollback toàn bộ) | §6 |
+| V8 | Snapshot | IT chụp snapshot 2 VM sau K2 (chỉ đọc), trước K1 (thay đổi đầu tiên); ghi tên và giờ vào CR (rollback toàn bộ) | §6 |
 | V9 | Hardening | SELinux enforcing giữ nguyên. Có fapolicyd, CIS, FIPS không (#81)? fapolicyd chưa diễn tập: xem runbook cũ 7.5e | K2 |
 
 ### 1.2 Bộ file mang vào (bundle)
@@ -67,7 +69,7 @@ bundle/
 | `ucrm_root_V031.sql` | 129.630 byte | `2c012fa045832107b7d83cd5212bc7c3a9bb8b96fb5f3f229fc3084124c9049a` | như trên |
 | 4 RPM PGDG rhel9.8 | 10.426.492 byte tổng | ghi lúc đóng gói | [LAB 06/12] A2 |
 | nginx 1.30.5 | 1.085.857 byte | ghi lúc đóng gói | như trên |
-| Tar bundle (13 file) | 124.385.280 byte (~119 MiB) | ghi lúc đóng gói | [LAB 06/12] A4 |
+| Tar bundle (14 file: 13 file + `MANIFEST.sha256`) | 124.385.280 byte (~119 MiB) | `c42086b042c1c9636e25df4dac3b15037daac65b6b2d8da098950daa25170ac4` | [LAB 06/12] A4; kiểm lại trên Stage tối 06/12 |
 
 - Bản BE zip là bản đã gửi VietBank quét ngày 20/11 (#82). Không xóa file nào trong zip (bản deploy phải giống bản đã quét) [runbook cũ §2.3].
 - `README-khoi-tao.md` chứa mật khẩu mặc định công khai của `admin@ucrm.local`. Không chép nội dung vào CR, vault, chat.
@@ -297,7 +299,12 @@ openssl req -new -newkey rsa:2048 -nodes -keyout /etc/nginx/ssl/uat.key -out /ro
 chmod 600 /etc/nginx/ssl/uat.key
 openssl req -in /root/uat.csr -noout -subject -text | grep -A1 'Subject Alternative'
 ```
-**Mong đợi:** subject và SAN là domain UAT [LAB 06/12, A14]. Gửi `/root/uat.csr` (không gửi key) cho IT VietBank. **Điểm dừng chờ chứng chỉ** trước K16.
+**Mong đợi:** dòng `X509v3 Subject Alternative Name` và dòng dưới là `DNS:` domain UAT [LAB 06/12, A14]. Lệnh `grep` chỉ in phần SAN; CN dùng cùng biến nên cũng đúng [SL]. Gửi `/root/uat.csr` (không gửi key) cho IT VietBank. Chỉ có console, IT lấy file qua SFTP thì chép CSR (thông tin công khai) ra `/tmp`, IT lấy xong thì xóa [thêm 06/12, chưa diễn tập]:
+```
+install -m 644 /root/uat.csr /tmp/uat.csr
+rm -f /tmp/uat.csr
+```
+Dòng 1 chạy trước khi IT lấy file; dòng 2 sau khi IT báo đã lấy. **Điểm dừng chờ chứng chỉ** trước K16.
 
 ### K6. firewalld (cả hai)
 ```
@@ -754,6 +761,14 @@ vi /etc/nginx/ssl/uat.crt
 vi /etc/nginx/ssl/vietbank-ca.crt
 ```
 `uat.crt`: chứng chỉ server trước, CA trung gian sau. `vietbank-ca.crt`: CA gốc (để kiểm bằng `curl`). Chép bằng SFTP thay cho `vi` nếu được.
+Nếu IT đặt file chứng chỉ vào `/tmp` (chỉ có console, không dán được), thay 2 lệnh `vi` bằng các lệnh dưới [thêm 06/12, chưa diễn tập]. Trước hết `head -1` từng file: phải ra `-----BEGIN CERTIFICATE-----` (PEM). Không ra (file `.cer` dạng DER) thì đổi sang PEM trước [KTC]:
+```
+head -1 /tmp/<file>
+openssl x509 -inform der -in /tmp/<file>.cer -out /tmp/<file>.pem
+cat /tmp/<chứng chỉ server>.pem /tmp/<CA trung gian>.pem > /etc/nginx/ssl/uat.crt
+cp /tmp/<CA gốc>.pem /etc/nginx/ssl/vietbank-ca.crt
+```
+Không có CA trung gian thì bỏ tên file đó khỏi lệnh `cat`. Dòng `openssl x509 -inform der` chỉ dùng cho file DER.
 ```
 restorecon -Rv /etc/nginx/ssl
 openssl x509 -in /etc/nginx/ssl/uat.crt -noout -subject -enddate -ext subjectAltName

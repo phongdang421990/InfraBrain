@@ -2,7 +2,7 @@
 type: change
 status: draft
 risk: TB
-window: 07/12/2026, giờ hành chính tại VietBank, 1 ngày (phần web có thể sang ngày khác nếu chưa có chứng chỉ)
+window: "07/12/2026, giờ hành chính tại VietBank. Mục tiêu ngày 07/12 là Mức 1 (K1–K15); K16–K20 làm khi có chứng chỉ, có thể sang ngày khác. Ước khoảng 10 giờ gõ tay cho cả K1–K20, chưa tính thời gian chờ [SL]"
 systems: [VietBank UAT App01 <IP>, VietBank UAT DB01 <IP>]
 customer: VietBank
 updated: 2026-12-06
@@ -21,6 +21,7 @@ tags: [change, ucrm, ucrm-v5, vietbank, uat, onsite, offline, rhel9, postgresql,
 - Kết quả "xong": đăng nhập được crm-root và tenant thử qua HTTPS bằng chứng chỉ do VietBank ký; nghiệm thu theo hướng dẫn Phần G; backup hằng đêm chạy.
 - Lý do: dự án nâng cấp uCRM V5 tại VietBank đang trễ tiến độ (email anh Phong 02/12); VietBank đã quét bảo mật xong BE/FE 5.1.0 ngày 01/12.
 - **Không làm trong CR này:** DWH (chặn bởi #111, #112); tích hợp IC, IBOX, CTI, email, MongoDB và các rule firewall tích hợp; PgBouncer, HA, Chromium; dự phòng Redis remi (D2 chưa có quyết định).
+- Vì vậy khi nghiệm thu: script CTI widget từ `cn247.basebs.com` (rule 4, 10) lỗi là **đúng dự kiến**, ghi "chưa mở rule", không tính là lỗi. Xuất/nhập Gói cấu hình (cần tenant thứ hai) là mục tùy chọn.
 
 ## Phạm vi ảnh hưởng
 - Hệ thống: 2 VM UAT mới của VietBank, chưa có người dùng. Không đụng hệ thống đang chạy của VietBank hay của BaseBS.
@@ -33,7 +34,7 @@ tags: [change, ucrm, ucrm-v5, vietbank, uat, onsite, offline, rhel9, postgresql,
 - [ ] G2. Bundle `bundle-ucrm.tar` (124.385.280 byte, sha256 `c42086b042c1c9636e25df4dac3b15037daac65b6b2d8da098950daa25170ac4`, đóng gói trên Stage LAB 06/12) đã qua quét của VietBank và nằm ở `/tmp` của cả 2 VM. Cần trước K1; K2–K6 không dùng bundle nên làm trước được.
 - [ ] G3. Quyền: tài khoản sudo/root trên 2 VM, console dự phòng; SSH từ máy quản trị (rule 11).
 - [ ] G4. Rule firewall cần cho ngày cài: 1 (client → App01 443), 5 (App01 → DB01 5432), 11 (SSH), 12 (DNS, NTP); 2 và 13 nếu cần (hướng dẫn Phần C3).
-- [ ] G5. IT VietBank chụp snapshot 2 VM trước K3; ghi tên snapshot vào mục Kết quả.
+- [ ] G5. IT VietBank chụp snapshot 2 VM sau K2 (chỉ đọc), trước K1 (thay đổi đầu tiên); ghi tên snapshot vào mục Kết quả.
 - [ ] G6. Password manager có sẵn: mật khẩu role DB `ucrm` và role DBA (chỉ chữ và số, từ 24 ký tự); mật khẩu web mới cho `admin@ucrm.local` và admin tenant (≥ 8 ký tự, có hoa, thường, số, 1 ký tự trong `@#$%^&+=`).
 - [ ] G7. Đăng chấp nhận rủi ro "bộ gói rhel9.8 chưa diễn tập" (ghi khi duyệt). Ngày cài là lần chạy đầu trên 9.8.
 - [ ] G8. Đầu mối IT VietBank onsite và lịch ký CSR (C5) đã hẹn; anh QuangBA biết lịch để standby.
@@ -93,3 +94,4 @@ D0–D5 theo hướng dẫn Phần E. Tóm tắt: D0 OS không phải 9.8/thiế
 
 ## Lịch sử
 - 2026-12-06: soạn bản nháp theo yêu cầu Đăng, cùng hướng dẫn [[vietbank-ucrm-uat-huong-dan-trien-khai]]. Bundle trên Stage LAB đã kiểm lại tối 06/12: `/tmp/bundle-ucrm.tar` 124.385.280 byte, sha256 khớp CR LAB A4, 14 file bên trong. Chưa chạy lệnh nào trên máy VietBank.
+- 2026-12-06 23:40: doc-scribe soạn [[vietbank-ucrm-uat-huong-dan-trien-khai]] (Phần A–I, K0–K20, phiếu yêu cầu IT C1–C10 kèm email nháp). Agent chính kiểm chéo bằng script: 485 dòng lệnh, ngoài các dòng thêm có chủ ý (chép bundle tối nay, kiểm OS, email nháp, `cat /root/uat.csr`, 1 câu SQL thêm `;`) đều có nguyên văn trong runbook onsite/runbook cũ; chiều ngược đủ mọi lệnh K1–K19. Không có secret, `-k`, `--nodeps`. Bổ sung đường đưa CSR ra và chứng chỉ vào qua `/tmp` khi chỉ có console (kèm đổi DER sang PEM), đồng bộ vào runbook onsite K5, K16 [chưa diễn tập]. Sửa: G5 snapshot "sau K2, trước K1"; `window` theo Mức 1 (K1–K15) vì ước khoảng 10 giờ gõ tay; CTI widget (rule 4, 10) lỗi là đúng dự kiến. Xuất PDF (git bỏ qua): `90-Raw/vietbank-ucrm-uat-huong-dan-trien-khai.pdf`, `90-Raw/vietbank-ucrm-uat-phieu-yeu-cau-it.pdf` (chỉ Phần C, bỏ dòng ghi chú nội bộ).
