@@ -1,10 +1,12 @@
 ---
 type: runbook
 status: draft
-updated: 2026-12-05
+updated: 2026-12-06
 tags: [runbook, ucrm, ucrm-v5, dwh, vietbank, uat, offline, rhel9, postgresql, nginx, app-ops, db-keeper, net-warden]
 ---
 # VietBank uCRM v5 + DWH: cài UAT standalone, không Internet, gõ tay
+
+> **Bản để chạy onsite (uCRM) là [[vietbank-ucrm-5.1.0-uat-onsite-offline]]** (06/12/2026, đã sửa theo diễn tập LAB, R1–R9). File này giữ làm tài liệu tham chiếu lý do chi tiết và phần DWH; một số khẳng định ở đây đã được LAB sửa (vd khóa DataProtection không nằm trong `U01_KhoaBaoVe`, R5).
 
 Phương án tổng: [[2026-12-02-vietbank-ucrm-phuong-an-onsite-offline]] · Review tài liệu Kha: [[2026-12-02-vietbank-ucrm-review-tai-lieu-kha]] · Tải bản build: [[gitlab-tai-ban-build-gui-quet-bao-mat]] · Khách hàng: [[VietBank]] · Câu hỏi: [[open-questions]]
 

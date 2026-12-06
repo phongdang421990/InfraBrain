@@ -36,7 +36,7 @@ Khách hàng: [[VietBank]] · Câu hỏi mở: [[open-questions]] · Rủi ro: [
 ### 1.1 VietBank phải cấp trước ngày onsite
 | # | Hạng mục | Chi tiết | Dùng ở |
 |---|---|---|---|
-| V1 | 2 VM | App01, DB01 đúng sizing §0. RHEL **minor và bản `openssl-libs`** báo trước bằng văn bản (#81, #151): quyết định nhánh gói ở §2 | K2 |
+| V1 | 2 VM | App01, DB01 đúng sizing §0. RHEL **minor và bản `openssl-libs`** báo trước bằng văn bản (#81, #151): **phải là RHEL 9.8** (§2), vì không mang bộ gói dự phòng | K2 |
 | V2 | Repo OS | Satellite/repo nội bộ, **hoặc** ISO **RHEL DVD cùng minor với VM** gắn ở ổ CD của cả 2 VM, trạng thái Connected. Installer RHEL eject đĩa khi Reboot System; phải gắn lại sau khi cài OS [LAB 05/12, CR pha 1] | K3 |
 | V3 | IP, hostname, DNS | IP tĩnh 2 VM; bản ghi DNS `callcenter-uat.vietbank.com.vn` → IP App01, phân giải được từ PC người dùng | K16, K18 |
 | V4 | Chứng chỉ web | IT VietBank ký CSR sinh trên App01 (K5), trả lại chứng chỉ server + CA trung gian + **file CA gốc** (để kiểm bằng `curl --cacert`). PC người dùng phải tin CA này. Thời gian ký: hỏi trước, có thể vài ngày | K5, K16 |
@@ -52,9 +52,8 @@ Khách hàng: [[VietBank]] · Câu hỏi mở: [[open-questions]] · Rủi ro: [
 bundle/
 ├── MANIFEST.sha256
 ├── keys/                PGDG-RPM-GPG-KEY-RHEL, nginx_signing.key
-├── rpms/pgdg/           4 RPM postgresql17{,-libs,-server,-contrib}-17.10-2PGDG.rhel9.8   (nhánh N98)
-├── rpms/nginx/          nginx-1.30.5-1.el9.ngx.x86_64.rpm                                 (nhánh N98)
-├── rpms/pgdg-rhel96/    4 RPM 17.10-1PGDG.rhel9.6   (nhánh N96 dự phòng, ĐỀ XUẤT: Đăng chốt, xem §7)
+├── rpms/pgdg/           4 RPM postgresql17{,-libs,-server,-contrib}-17.10-2PGDG.rhel9.8
+├── rpms/nginx/          nginx-1.30.5-1.el9.ngx.x86_64.rpm
 ├── ucrm/be/             si_ai_ucrm_be-v5.1.0.zip
 ├── ucrm/fe/             si_ai_ucrm_fe-1822c0e9.zip
 ├── ucrm/db/init/        ucrm_root_V031.sql, README-khoi-tao.md
@@ -68,7 +67,7 @@ bundle/
 | `ucrm_root_V031.sql` | 129.630 byte | `2c012fa045832107b7d83cd5212bc7c3a9bb8b96fb5f3f229fc3084124c9049a` | như trên |
 | 4 RPM PGDG rhel9.8 | 10.426.492 byte tổng | ghi lúc đóng gói | [LAB 06/12] A2 |
 | nginx 1.30.5 | 1.085.857 byte | ghi lúc đóng gói | như trên |
-| Tar bundle (13 file, không có `pgdg-rhel96`) | 124.385.280 byte (~119 MiB) | ghi lúc đóng gói | [LAB 06/12] A4. Thêm `pgdg-rhel96` khoảng 10 MB [SL] |
+| Tar bundle (13 file) | 124.385.280 byte (~119 MiB) | ghi lúc đóng gói | [LAB 06/12] A4 |
 
 - Bản BE zip là bản đã gửi VietBank quét ngày 20/11 (#82). Không xóa file nào trong zip (bản deploy phải giống bản đã quét) [runbook cũ §2.3].
 - `README-khoi-tao.md` chứa mật khẩu mặc định công khai của `admin@ucrm.local`. Không chép nội dung vào CR, vault, chat.
@@ -84,7 +83,7 @@ bundle/
 
 ### 1.4 Checklist trước khi rời văn phòng
 - [ ] CR onsite đã được Đăng gõ "DUYỆT" và VietBank phê duyệt; ngày giờ, người onsite, người standby ghi trong CR.
-- [ ] VietBank đã trả lời V1 (minor, `openssl-libs`) → đã chọn nhánh N98 hoặc N96 (§2). Bundle có đúng gói của nhánh đó (và nhánh dự phòng nếu Đăng chốt mang).
+- [ ] VietBank đã xác nhận V1 bằng văn bản: **RHEL 9.8** và `openssl-libs` có `OPENSSL_3.5.0` (§2). Không phải 9.8 thì **chưa đi onsite**: xin VM 9.8, hoặc lập CR riêng đóng gói lại bundle (không mang bộ dự phòng, Đăng chốt 06/12).
 - [ ] **Diễn tập lại trên RHEL 9.8** đã làm (G2), hoặc Đăng ghi rõ trong CR là chấp nhận rủi ro chưa diễn tập (§7).
 - [ ] K0 xong: `sha256sum -c` 3 file SQL ra `OK`, `rpm -K` sạch, MANIFEST đủ dòng, sha256 file tar ghi vào CR. Bundle đã qua quét của VietBank (hoặc đã gửi kèm lịch quét).
 - [ ] Password manager đã tạo sẵn (không ghi vào đâu khác):
@@ -94,16 +93,20 @@ bundle/
 - [ ] Bản in hoặc PDF runbook này (onsite có thể không mở được vault).
 - [ ] Câu hỏi chặn còn mở đã báo Đăng: #108, #113, #127, #151, #152.
 
-## 2. Chọn nhánh gói theo OS
+## 2. Điều kiện OS: chỉ RHEL 9.8
 
-| Nhánh | Điều kiện (đo ở K2) | PostgreSQL | Nginx | Trạng thái |
-|---|---|---|---|---|
-| **N98** (chính) | RHEL 9.8 và `openssl-libs` có `OPENSSL_3.5.0` | `rpms/pgdg/` `17.10-2PGDG.rhel9.8` | `rpms/nginx/` 1.30.5 nginx.org (`http2 on;`) | **Chưa diễn tập.** Bộ cài đúng runbook cũ 2.2 #1, #2 |
-| **N96** (dự phòng) | RHEL 9.x thấp hơn, `openssl-libs` chỉ tới `OPENSSL_3.0.0`–`3.4.0` | `rpms/pgdg-rhel96/` `17.10-1PGDG.rhel9.6` (cả 4 gói chỉ cần `OPENSSL_3.0.0`) | Module RHEL `nginx:1.24` từ repo VietBank (runbook cũ 2.2 #2b; `listen 443 ssl http2;`) | **Đã diễn tập trên RHEL 9.4** [LAB 06/12, DC2 của CR pha 2] |
+Onsite chỉ mang **một bộ gói** (gọi là N98), đúng runbook cũ 2.2 #1, #2:
 
-Vì sao: `nginx-1.30.5-1.el9.ngx` cần `OPENSSL_3.2.0` và `3.5.0`; `postgresql17-contrib` bản rhel9.8 cần `OPENSSL_3.4.0`; RHEL 9.4 chỉ có `openssl-libs-3.0.7` nên `dnf` báo `nothing provides libssl.so.3(OPENSSL_3.5.0)` [LAB 06/12, #151]. OpenSSL 3.2 có từ RHEL 9.6, 3.5 từ 9.7 [KTC, chưa kiểm].
+| Điều kiện (đo ở K2) | PostgreSQL | Nginx | Trạng thái |
+|---|---|---|---|
+| RHEL 9.8 và `openssl-libs` có `OPENSSL_3.5.0` | `rpms/pgdg/` `17.10-2PGDG.rhel9.8` | `rpms/nginx/` 1.30.5 nginx.org (`http2 on;`) | **Chưa diễn tập** (LAB chạy 9.4, §7) |
 
-Đổi nhánh onsite là **điểm dừng D0**: báo Đăng, ghi điều chỉnh vào CR, chờ duyệt. Nhánh N96 chỉ làm được nếu bundle đã mang `rpms/pgdg-rhel96/` (không tải được onsite).
+Vì sao phải đúng 9.8: `nginx-1.30.5-1.el9.ngx` cần `OPENSSL_3.2.0` và `3.5.0`; `postgresql17-contrib` bản rhel9.8 cần `OPENSSL_3.4.0`. RHEL 9.4 chỉ có `openssl-libs-3.0.7` nên `dnf` báo `nothing provides libssl.so.3(OPENSSL_3.5.0)` [LAB 06/12, #151]. OpenSSL 3.2 có từ RHEL 9.6, 3.5 từ 9.7 [KTC, chưa kiểm].
+
+**Không mang bộ gói dự phòng** (PGDG `rhel9.6`, nhánh N96 mà LAB đã dùng trên 9.4): **Đăng chốt 06/12/2026**. Hệ quả:
+- VM không phải 9.8 hoặc thiếu `OPENSSL_3.5.0` → **D0** ngay ở K2: dừng toàn bộ phần cài, báo Đăng. Onsite không có đường lấy gói khác.
+- Hướng xử lý nằm ngoài runbook này, qua CR riêng: VietBank cấp VM 9.8; hoặc đóng gói lại bundle hợp với OpenSSL của VM ở văn phòng (cách LAB đã làm, xem Phụ lục B), gửi quét lại và diễn tập lại.
+- Vì vậy V1 phải có câu trả lời bằng văn bản **trước** ngày onsite (§1.4).
 
 ## 3. Quy ước và điểm dừng
 
@@ -120,7 +123,7 @@ Vì sao: `nginx-1.30.5-1.el9.ngx` cần `OPENSSL_3.2.0` và `3.5.0`; `postgresql
 6. Một bước lỗi chỉ thử lại tối đa 2 lần, sau khi đã sửa nguyên nhân.
 
 **Điểm dừng** (dừng, báo Đăng, ghi CR, chờ quyết định):
-- **D0.** OS/`openssl-libs` không khớp nhánh đã chọn (§2), hoặc `/u01` mount `noexec`, hoặc firewalld `inactive`.
+- **D0.** OS không phải RHEL 9.8 hoặc `openssl-libs` thiếu `OPENSSL_3.5.0` (§2, không có nhánh dự phòng onsite), hoặc `/u01` mount `noexec`, hoặc firewalld `inactive`.
 - **D1.** Bảng `dnf --assumeno` có `Upgrading:`, `Downgrading:`, `Removing:`, `nothing provides`, `conflicts` hoặc `Error`. Trả lời/để `N`. Không dùng bất kỳ cờ nào của `dnf`/`rpm` để bỏ qua dependency hay chọn bản thấp hơn.
 - **D2.** Repo không có module `redis:7`. Nhánh remi (runbook cũ 3b) cần mang gói từ văn phòng, chưa diễn tập.
 - **D3.** BE không lên như mong đợi ở K14 (migration APPLY ở DB gốc, lệch checksum, `Từ chối khởi động`, `EnsureSchema` có `created` khác 0, `NRestarts` tăng). Không đổi `ASPNETCORE_ENVIRONMENT`, không tắt guard để né.
@@ -136,7 +139,7 @@ Thời gian LAB đo khi dán lệnh qua SSH, máy RHEL 9.4; gõ tay onsite lâu 
 |---|---|---|---|---|
 | K0 | Stage (văn phòng) | Đóng gói bundle, MANIFEST, kiểm chữ ký | ~5' (chưa tính chép file) | nửa ngày, gồm quét |
 | K1 | App01, DB01 | Đưa bundle vào, kiểm MANIFEST và `rpm -K` | BUN ~1'; chép qua VPN ~9,5'/VM | 30' |
-| K2 | App01, DB01 | Khảo sát read-only, chọn nhánh | ~1' | 20' |
+| K2 | App01, DB01 | Khảo sát read-only, kiểm OS/OpenSSL (D0) | ~1' | 20' |
 | K3 | App01, DB01 | Repo OS (ISO), `/root/uat.env` | ~1' | 20' |
 | K4 | App01, DB01 | Baseline `/etc`, gói chung, múi giờ, NTP | ~1–2' | 30' |
 | K5 | App01 | Sinh key và CSR web, gửi IT ký (ngày đầu) | <1' | 15' + thời gian IT ký |
@@ -160,7 +163,7 @@ Thời gian LAB đo khi dán lệnh qua SSH, máy RHEL 9.4; gõ tay onsite lâu 
 
 ### K0. Đóng gói ở văn phòng (Stage LAB, có Internet)
 Nguồn: runbook cũ 2.3, Khối ST2, ST3 của CR pha 2 [LAB 06/12].
-1. Tải từ nguồn chính thức (runbook cũ 2.2): key `PGDG-RPM-GPG-KEY-RHEL`, `nginx_signing.key`; 4 RPM PGDG `17.10-2PGDG.rhel9.8`; `nginx-1.30.5-1.el9.ngx`; nếu Đăng chốt mang dự phòng: 4 RPM `17.10-1PGDG.rhel9.6` vào `rpms/pgdg-rhel96/`. Lệnh tải: Khối ST2 trong CR pha 2.
+1. Tải từ nguồn chính thức (runbook cũ 2.2): key `PGDG-RPM-GPG-KEY-RHEL`, `nginx_signing.key`; 4 RPM PGDG `17.10-2PGDG.rhel9.8`; `nginx-1.30.5-1.el9.ngx`. Không tải bộ `rhel9.6` (§2). Lệnh tải: Khối ST2 trong CR pha 2.
 2. Chép 2 zip build và 3 file SQL + README theo Khối ST3 (mẫu `*/Script Kh*DB/README.md`, không gõ tên có dấu; dùng `unzip`, không mở bằng editor).
 3. Kiểm:
    ```
@@ -179,7 +182,7 @@ Nguồn: runbook cũ 2.3, Khối ST2, ST3 của CR pha 2 [LAB 06/12].
    find . -type f | wc -l; wc -l < MANIFEST.sha256
    tar -C /opt/stage -cf /tmp/bundle-ucrm.tar bundle && sha256sum /tmp/bundle-ucrm.tar
    ```
-**Mong đợi:** 3 dòng `OK`; 2 hash zip khớp bảng 1.2; `rpm -K` không in gì; `--requires` ra tối đa `OPENSSL_3.5.0` (ghi lại để đối chiếu K2); không có nhánh dự phòng thì `find` ra 14, MANIFEST 13 dòng [LAB 06/12] (có `pgdg-rhel96` thì 18 và 17 [SL]). Ghi sha256 tar vào CR.
+**Mong đợi:** 3 dòng `OK`; 2 hash zip khớp bảng 1.2; `rpm -K` không in gì; `--requires` ra tối đa `OPENSSL_3.5.0` (ghi lại để đối chiếu K2); `find` ra 14, MANIFEST 13 dòng [LAB 06/12]. Ghi sha256 tar vào CR.
 **Nếu khác:** `LOI` khi tải → tải lại tối đa 2 lần; sha256 SQL sai → dừng, lấy lại zip repo DB.
 
 ### K1. Đưa bundle vào VM (cả hai)
@@ -216,11 +219,11 @@ rpm -q chrony; blkid /dev/sr0; dnf repolist 2>/dev/null
 journalctl -p err -b --no-pager | tail -20
 ```
 **Mong đợi** (ghi vào bảng "Hiện trạng" của CR):
-- Nhánh N98: `release 9.8`, dòng `--provides` ra `OPENSSL_3.5.0` [KTC]. LAB 9.4 ra `openssl-libs-3.0.7-27.el9` [LAB 06/12].
+- `release 9.8`, dòng `--provides` ra `OPENSSL_3.5.0` [KTC]. LAB 9.4 ra `openssl-libs-3.0.7-27.el9` [LAB 06/12], tức là trường hợp phải dừng.
 - `/u01` (nếu có) không `noexec`. SELinux `Enforcing` (giữ nguyên). firewalld `active`, ghi zone. Crypto `DEFAULT` (`FUTURE` thì K5 dùng `rsa:3072`).
 - `rpm -q chrony` có thể ra "not installed" và `chronyd` không có: bình thường trên minimal, K4 cài [LAB 06/12].
 - `blkid /dev/sr0` thấy LABEL ISO (nếu dùng ISO).
-**Nếu khác:** OS/OpenSSL không khớp nhánh, `noexec`, firewalld `inactive` → **D0**. fapolicyd `active` → báo Đăng (chưa diễn tập, runbook cũ 7.5e). Không thấy ISO → nhờ IT tick Connected cho ổ CD.
+**Nếu khác:** không phải 9.8 hoặc thiếu `OPENSSL_3.5.0` → **D0**, dừng phần cài (§2). `noexec`, firewalld `inactive` → **D0**. fapolicyd `active` → báo Đăng (chưa diễn tập, runbook cũ 7.5e). Không thấy ISO → nhờ IT tick Connected cho ổ CD.
 
 ### K3. Repo OS và file biến (cả hai)
 Có Satellite/repo nội bộ: ghi tên repo BaseOS, AppStream từ `dnf repolist`, bỏ phần ISO. Không có: dùng ISO.
@@ -318,7 +321,6 @@ firewall-cmd --zone=$FWZONE --list-all --permanent
 **Nếu khác:** #113 chốt CTI vào cổng 8585 → làm theo runbook cũ 5.2 (port, `semanage port`, listener Nginx), qua điều chỉnh CR.
 
 ### K7. DB01: PostgreSQL cài, initdb, tham số, TLS
-Nhánh N98 dùng `rpms/pgdg/`; N96 thay bằng `rpms/pgdg-rhel96/`.
 ```
 dnfo --assumeno install /opt/bundle/rpms/pgdg/*.rpm
 ```
@@ -334,7 +336,7 @@ sudo -iu postgres psql -Atc 'SHOW data_checksums'
 df -h /var/lib
 ```
 **Mong đợi** [LAB 06/12]: `postgresql17-server-17.10-…`; `active`; dòng `local` là `peer`, dòng `host` là `scram-sha-256`; `on`. Ghi ngân sách dung lượng `/var/lib` vào CR.
-**Nếu khác:** `nothing provides … OPENSSL_3.4.0` (contrib) → **D1/D0**, chuyển N96 phải có duyệt. initdb lỗi → `/var/lib/pgsql/17/initdb.log`.
+**Nếu khác:** `nothing provides … OPENSSL_3.4.0` (contrib) → **D1/D0**, dừng: onsite không có gói thay thế (§2). initdb lỗi → `/var/lib/pgsql/17/initdb.log`.
 
 Tham số (4 vCPU / 8 GB) [runbook cũ 6.3, LAB đạt]:
 ```
@@ -512,7 +514,7 @@ chmod 750 /u01/ucrm/logs /u01/ucrm/storage
 ```
 Không tạo trước `be`, `fe-root`, `fe-tenant` (K13 dùng `mv -T`).
 
-**Nhánh N98** (nginx.org 1.30.5 + PGDG rhel9.8):
+Gói .NET dependency, Nginx (nginx.org 1.30.5) và client PG 17 (PGDG rhel9.8):
 ```
 dnfo --assumeno install libicu krb5-libs openssl-libs zlib libstdc++ /opt/bundle/rpms/nginx/*.rpm /opt/bundle/rpms/pgdg/postgresql17-libs-*.rpm /opt/bundle/rpms/pgdg/postgresql17-1*.rpm
 ```
@@ -522,22 +524,8 @@ dnfo -y install libicu krb5-libs openssl-libs zlib libstdc++ /opt/bundle/rpms/ng
 dnf history list 2>/dev/null | grep -E '^ *[0-9]+ ' | head -1
 nginx -v; /usr/pgsql-17/bin/pg_dump --version
 ```
-**Mong đợi:** `nginx/1.30.5`, `pg_dump (PostgreSQL) 17.10` [SL: nhánh này chưa diễn tập].
-**Nếu khác:** `nothing provides libssl.so.3(OPENSSL_3.x.0)` → **D1/D0** [LAB 06/12 gặp đúng lỗi này trên 9.4].
-
-**Nhánh N96** (Nginx module RHEL + PGDG rhel9.6) [LAB 06/12, DC2]:
-```
-dnf module list nginx 2>/dev/null
-dnfo -y module enable nginx:1.24
-dnfo --assumeno install libicu nginx /opt/bundle/rpms/pgdg-rhel96/postgresql17-libs-*.rpm /opt/bundle/rpms/pgdg-rhel96/postgresql17-1*.rpm
-```
-Chỉ `Installing:` (LAB: libicu, nginx `1:1.24.0`, 2 gói PG + 3 dependency) thì:
-```
-dnfo -y install libicu nginx /opt/bundle/rpms/pgdg-rhel96/postgresql17-libs-*.rpm /opt/bundle/rpms/pgdg-rhel96/postgresql17-1*.rpm
-dnf history list 2>/dev/null | grep -E '^ *[0-9]+ ' | head -1
-nginx -v; /usr/pgsql-17/bin/pg_dump --version; ls /etc/nginx/conf.d/
-```
-**Mong đợi** [LAB 06/12]: `nginx 1.24 [e]`; `nginx/1.24.0`; `17.10`; `conf.d/` trống (server mặc định nằm trong `nginx.conf`, xử lý ở K16).
+**Mong đợi:** `nginx/1.30.5`, `pg_dump (PostgreSQL) 17.10` [SL: bộ gói rhel9.8 chưa diễn tập].
+**Nếu khác:** `nothing provides libssl.so.3(OPENSSL_3.x.0)` → **D1/D0**, dừng: onsite không có gói thay thế (§2) [LAB 06/12 gặp đúng lỗi này trên 9.4].
 
 ### K12. App01: Redis
 ```
@@ -774,19 +762,15 @@ openssl x509 -in /etc/nginx/ssl/uat.crt -noout -pubkey | sha256sum; openssl pkey
 ```
 **Mong đợi:** `httpd_can_network_connect --> on` [LAB 06/12]; subject và SAN đúng domain, hạn hợp lý; `verify` ra `OK`; 2 hash public key giống nhau (chứng chỉ khớp key sinh ở K5) [KTC].
 
-Nginx mặc định, theo nhánh:
-- **N98 (nginx.org):** `mv /etc/nginx/conf.d/default.conf /etc/nginx/conf.d/default.conf.off`.
-- **N96 (RHEL 1.24):** comment khối `server { listen 80 … }` trong `nginx.conf`. LAB 9.4 là dòng 37–53; kiểm số dòng trước khi sửa [LAB 06/12]:
-  ```
-  cp -a /etc/nginx/nginx.conf /etc/nginx/nginx.conf.orig
-  grep -nE '^\s*(server \{|listen|\})' /etc/nginx/nginx.conf
-  sed -i '<dòng đầu>,<dòng cuối> s/^/#/' /etc/nginx/nginx.conf
-  ```
+Tắt server mặc định của gói nginx.org (nằm ở `conf.d/default.conf`) [runbook cũ 7.10]:
+```
+mv /etc/nginx/conf.d/default.conf /etc/nginx/conf.d/default.conf.off
+```
 
 ```
 vi /etc/nginx/conf.d/uat.conf
 ```
-Nội dung (N98 dùng 2 dòng `listen 443 ssl;` + `http2 on;`; **N96 thay bằng một dòng `listen 443 ssl http2;`**):
+Nội dung (nginx 1.30 dùng 2 dòng `listen 443 ssl;` + `http2 on;` [KTC: `http2 on;` có từ 1.25.1]; LAB chạy 1.24 nên dùng cú pháp cũ, xem Phụ lục B):
 ```
 map $http_upgrade $connection_upgrade { default upgrade; '' close; }
 
@@ -877,7 +861,7 @@ Làm trên PC trong mạng VietBank (tin CA VietBank). Không có lỗi chứng 
    date '+%F %T'
    ```
    Không được có phiên của `postgres` hay DBA (đóng psql/pgAdmin đang mở vào 2 DB này).
-5. **Bản mẫu DB (R9):** Cài đặt → **Bản mẫu DB**: điền Mã bản mẫu `u02_tpl_vietbank` (chữ thường, ≤ 63 ký tự), Tên, Phiên bản, Đường dẫn script DB (bắt buộc; giá trị LAB đã dùng chưa ghi lại, xem §7), Ngành nghề, bật "Kích hoạt". **Bấm "Dựng database mẫu" trước, rồi mới bấm Lưu.** Bấm Lưu trước thì BE báo "Template code does not match any template database on the running shards…" (lỗi nghiệp vụ, không hại) [LAB 06/12].
+5. **Bản mẫu DB (R9):** Cài đặt → **Bản mẫu DB**: điền Mã bản mẫu `u02_tpl_vietbank` (chữ thường, ≤ 63 ký tự), Tên (LAB: `VietBank UAT`), Phiên bản `5.1.0`, Đường dẫn script DB `Scripts/DefaultTemplate.sql` (bắt buộc; đường dẫn tương đối trong thư mục BE, file kiểm ở K13) [LAB 06/12, ảnh form], Ngành nghề, bật "Kích hoạt". **Bấm "Dựng database mẫu" trước, rồi mới bấm Lưu.** Bấm Lưu trước thì BE báo "Template code does not match any template database on the running shards…" (lỗi nghiệp vụ, không hại) [LAB 06/12].
    - **Mong đợi** [LAB 06/12, dựng trong khoảng 3 giây]: FE "Mac dinh: Đã dựng xong · 3556 câu lệnh, 295 lỗi"; log BE `[TaoDatabaseMau] nap kich ban: 295/3556 cau bao loi`.
    - Đếm lỗi theo loại trên DB01:
      ```
@@ -908,7 +892,7 @@ Làm trên PC trong mạng VietBank (tin CA VietBank). Không có lỗi chứng 
 1. Mở `https://callcenter-uat.vietbank.com.vn/ucrm-tenant/`, đăng nhập admin tenant [LAB 06/12: đạt].
 2. Tạo và sửa một record, upload một file, tìm kiếm [**chưa diễn tập**]. File upload phải nằm dưới `/u01/ucrm/storage`:
    ```
-   find /u01/ucrm/storage -type f -newermt '-30 min' | head
+   find /u01/ucrm/storage -type f -mmin -30 | head
    ```
 3. F12 → Network:
    - API đi tới `https://<domain>/ucrm-be/...`, trả 2xx hoặc 401. Vài 401 ngay sau đăng nhập là FE gọi trước khi có token (log BE `[auth:Token] TU CHOI … khong co header Authorization`): chấp nhận [LAB 06/12].
@@ -979,7 +963,7 @@ Mọi bước rollback phải ghi trong CR. Trước khi rollback: chép bản d
 **Gói (theo ID ghi ở mỗi bước, mới trước cũ sau):**
 - App01 `systemctl disable --now ucrm-be nginx redis`; DB01 `systemctl disable --now postgresql-17` (chỉ khi CR gỡ cả PostgreSQL).
 - `dnfo history undo <ID>` từng transaction của mình, hoặc `dnfo history rollback <ID mốc K4>`. Đọc kỹ bảng trước khi trả lời `y`.
-- `dnfo module reset redis` (và `nginx` nếu nhánh N96).
+- `dnfo module reset redis`.
 - `rpm -e` 4 key đã ghi ở K1 (3 nginx + 1 PGDG).
 
 **`/etc`:** không bung toàn bộ tar vào `/`. Bung ra `/root/etc-pre`, so, trả đúng file cần (vd `chrony.conf`; bản gốc cũng có ở `/root/chrony.conf.rpmdefault`) [runbook cũ §9].
@@ -987,7 +971,7 @@ Mọi bước rollback phải ghi trong CR. Trước khi rollback: chép bản d
 **App01 ngoài gói:**
 - Xóa `/etc/systemd/system/ucrm-be.service`, `systemctl daemon-reload`.
 - `semanage fcontext -d` 3 rule ở K13; `setsebool -P httpd_can_network_connect 0`.
-- Nginx: xóa `conf.d/uat.conf`; N98 trả `default.conf.off`; N96 trả `nginx.conf.orig`.
+- Nginx: xóa `conf.d/uat.conf`; đổi `default.conf.off` về `default.conf`.
 - Khi CR ghi rõ (secret, dữ liệu khách hàng): `/etc/ucrm`, `/etc/redis/auth.conf`, `/etc/nginx/ssl/`, `/root/uat.csr`, `/var/lib/redis/`, `/u01/ucrm` (có file upload), `/opt/bundle` (có `appsettings.Development.json`). `userdel -r ucrm` xóa luôn `/home/ucrm/.aspnet` (khóa DataProtection): chỉ làm sau khi đã có bản K15.
 - firewalld: `--remove-service=https --add-service=cockpit --add-service=dhcpv6-client`, `--reload`.
 
@@ -996,9 +980,10 @@ Mọi bước rollback phải ghi trong CR. Trước khi rollback: chép bản d
 **uCRM trên DB01** (dừng `ucrm-be` trước; bằng `postgres`): làm đúng khối `\gexec` của runbook cũ §9 (liệt kê DB của `ucrm`, chỉ được có `ucrm`, `u02_tpl_…`, `U02_…`; bỏ cờ `IS_TEMPLATE`; `DROP DATABASE … WITH (FORCE)`; `REASSIGN/DROP OWNED`; bỏ 5 extension ở `template1`; `DROP ROLE ucrm`).
 
 ## 7. Việc còn mở
-- **Diễn tập lại trên RHEL 9.8** (G2 còn mở): nhánh N98 (nginx.org 1.30.5, PGDG rhel9.8) chưa chạy lần nào; cần ISO RHEL 9.8 cho LAB (#144, CR pha 1 L2). Kết quả 9.4 không thay được 9.8 (policy SELinux, OpenSSL, module AppStream).
-- **Đăng chốt:** có mang `rpms/pgdg-rhel96/` làm dự phòng N96 không (thêm gói phải qua quét của VietBank). Có mang gói Redis remi làm dự phòng D2 không (chưa diễn tập, có thể bị từ chối do modular).
-- **#81, #151:** VietBank xác nhận minor RHEL thật của VM và bản `openssl-libs` (sheet chỉ là sizing đề xuất).
+- **Diễn tập lại trên RHEL 9.8** (G2 còn mở): bộ gói onsite (nginx.org 1.30.5, PGDG rhel9.8) chưa chạy lần nào; cần ISO RHEL 9.8 cho LAB (#144, CR pha 1 L2). Kết quả 9.4 không thay được 9.8 (policy SELinux, OpenSSL, module AppStream).
+- **Đã chốt 06/12 (Đăng):** không mang bộ PGDG `rhel9.6` làm dự phòng (nhánh N96). VM không phải RHEL 9.8 thì dừng ở K2 (D0), xử lý qua CR riêng (§2).
+- **Còn mở:** có mang gói Redis remi làm dự phòng D2 không (chưa diễn tập, có thể bị từ chối do modular).
+- **#81, #151 (điều kiện đi onsite):** VietBank xác nhận bằng văn bản minor RHEL thật của VM và bản `openssl-libs` (sheet chỉ là sizing đề xuất). Không có nhánh dự phòng, nên phải có trước ngày onsite.
 - **#150:** có lên PG 17.12 / Nginx 1.30.8 không (bản mới phải quét và diễn tập lại).
 - **#152:** nơi lưu khóa DataProtection, có khóa cấu hình lưu vào DB không; lịch backup tự động thư mục khóa.
 - **#127:** `ShardsNode:MaHoaMatKhau`, `ConfigPackage:SigningKey`, `AdminApi`, Consul `localhost:8500`, pool tenant, đổi mật khẩu role `ucrm`. `AuditLog:TrustedProxies` đã trả lời bằng LAB (mảng).
@@ -1006,7 +991,6 @@ Mọi bước rollback phải ghi trong CR. Trước khi rollback: chép bản d
 - **#108** domain, **#113** cổng 8585 CTI, **#111** bản build sạch file Development/`.pdb`.
 - **Chưa diễn tập ở LAB:** upload và tìm kiếm trên tenant; thử lại mật khẩu mặc định sau khi đổi; backup qua cron và restore thử (K19); xuất/nhập Gói cấu hình (§5 dòng 13); sao lưu khóa DataProtection (K15); nghiệm thu đầy đủ (A17); snapshot S1; fapolicyd; repo Satellite (LAB chỉ dùng ISO); phần gõ tay trên console (LAB dán qua SSH).
 - **Hỏi dev/anh QuangBA:** menu "Đổi mật khẩu" stub và icon đổi mật khẩu ẩn sát icon xóa (R6); script khởi tạo không gieo Ngành nghề (R8); thứ tự "Dựng database mẫu" rồi Lưu không được form ép (R9); WRN EventBus `ucrm_create_tenant` không có subscriber; nhãn `LOCAL` trên crm-root khi chạy Production; 404 `thuong-hieu/theo-host`.
-- **Chưa ghi lại:** giá trị "Đường dẫn script DB" đã nhập ở form Bản mẫu DB ở LAB (K17 bước 5). Cần Đăng xem lại trên crm-root LAB.
 - **DWH:** Phụ lục A, chặn bởi #111, #112.
 
 ## 8. Thay đổi so với runbook cũ
@@ -1024,11 +1008,10 @@ Mọi bước rollback phải ghi trong CR. Trước khi rollback: chép bản d
 | R9 | Phải "Dựng database mẫu" trước, Lưu sau; 295 = 158 + 134 + 3 đã khớp | 7.11 bước 4 (dự kiến [SL]) | K17 bước 5, kết quả mong đợi thành số đo LAB |
 
 Thay đổi khác:
-- **Nhánh gói theo OpenSSL** (#151): thêm §2 và D0; kiểm `openssl-libs` ở K2; N96 = PGDG rhel9.6 + Nginx 1.24 module (đã diễn tập).
+- **Điều kiện OS theo OpenSSL** (#151): thêm §2 và D0; kiểm `openssl-libs` ở K2. Onsite chỉ một bộ gói rhel9.8; không mang bộ `rhel9.6` dự phòng (Đăng chốt 06/12). Cách LAB chạy trên 9.4 ghi ở Phụ lục B.
 - **chrony** không có trên minimal: K2 ghi "not installed" là bình thường; K4 thêm `systemctl enable chronyd` (L6) và sửa `chrony.conf` bằng `sed` thay `vi`.
 - **4 gpg-pubkey** (không phải 2): K1 lưu danh sách trước khi import, rollback `rpm -e` cả 4.
 - **Mật khẩu role:** chỉ `\password`; cảnh báo không tự tính SCRAM verifier.
-- **Nginx N96:** comment khối `server` cổng 80 trong `nginx.conf` (LAB dòng 37–53), `listen 443 ssl http2;`.
 - **`curl --cacert`** dùng file CA gốc VietBank (không dùng `uat.crt` như khi tự ký); thêm `openssl verify` và so public key với key K5.
 - **CSR** chuyển lên ngày đầu (K5) vì chờ IT ký.
 - **Phiên idle của BE** vào DB mẫu không cản tạo tenant (runbook cũ 7.11 bước 3 đòi "không ra dòng nào").
@@ -1049,7 +1032,7 @@ LAB bỏ qua DWH. Khi làm DWH, dùng nguyên các mục của runbook cũ và �
 | Mục | LAB 06/12 | VietBank onsite |
 |---|---|---|
 | OS | RHEL 9.4, `openssl-libs-3.0.7` | RHEL 9.8 theo sheet (#81) |
-| Gói | N96: PGDG rhel9.6, Nginx 1.24 module (DC2) | N98: PGDG rhel9.8, nginx.org 1.30.5 (chưa diễn tập) |
+| Gói | PGDG `17.10-1PGDG.rhel9.6` (cả 4 gói chỉ cần `OPENSSL_3.0.0`) + module RHEL `nginx:1.24` (DC2 của CR pha 2). Nginx module để server mặc định trong `nginx.conf`: LAB comment dòng 37–53 (backup `nginx.conf.orig`), dùng `listen 443 ssl http2;`, rollback thêm `dnf module reset nginx` | PGDG `17.10-2PGDG.rhel9.8` + nginx.org 1.30.5 (chưa diễn tập). **Không mang bộ `rhel9.6`** (Đăng chốt 06/12). Muốn dùng cách của LAB thì phải qua CR riêng: đóng gói lại, quét lại, diễn tập lại |
 | Repo | ISO 9.4 gắn ổ CD | ISO 9.8 hoặc Satellite/repo nội bộ |
 | Cách chạy | Claude chạy qua khóa SSH riêng cho LAB (DC1 của CR pha 2), `bash -s` cần `shopt -s expand_aliases` | Người onsite gõ tay trên console/SSH theo runbook này |
 | Mật khẩu | Sinh ngẫu nhiên trên VM, lưu file tạm trên VM, đặt bằng `\set pw` + `ALTER ROLE … PASSWORD :'pw'` | Sinh trong password manager, nhập ở `\password`, `read -rs`, form web |
@@ -1062,3 +1045,4 @@ LAB bỏ qua DWH. Khi làm DWH, dùng nguyên các mục của runbook cũ và �
 
 ## Lịch sử
 - 2026-12-06: tạo bản runbook thực thi onsite từ runbook cũ, CR pha 1, CR pha 2 (kết quả LAB 06/12) và [[open-questions]] (#75, #81, #127, #150–#152). Đã sửa R1–R9, thêm §2 chọn nhánh theo OpenSSL, K15 sao lưu khóa DataProtection, tách DWH thành Phụ lục A. Chưa chạy lệnh nào trên máy VietBank. Vai doc-scribe.
+- 2026-12-06: agent chính kiểm chéo với CR pha 2: điền đường dẫn script DB `Scripts/DefaultTemplate.sql` (ảnh form Đăng gửi), `find -mmin`. Đăng chốt **không mang bộ PGDG `rhel9.6` dự phòng** → bỏ nhánh N96 khỏi phần onsite (§1.1, §1.2, §1.4, §2, D0, K0, K2, K7, K11, K16, §6); VM không phải RHEL 9.8 hoặc thiếu `OPENSSL_3.5.0` → D0 ở K2. Cách LAB chạy trên 9.4 giữ ở Phụ lục B.
