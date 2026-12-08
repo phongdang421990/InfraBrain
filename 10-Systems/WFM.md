@@ -53,6 +53,7 @@ WFM **không nằm trên luồng thoại**, chỉ đọc dữ liệu từ PCCE: 
   - HDS `uat-awds.pcce3uat.com` (.53), cổng 1433;
   - Finesse `uat-finesse.pcce3uat.com` (.56), cổng 8445 và 5223. Chứng chỉ của Finesse do `pcce3uat-UAT-AD-CA` cấp, kiểm ngày 04/12. CA này đã đối chiếu với bản gốc trên `uat-ad` ngày 05/12 (thumbprint `3469BBA7…D56A`).
   - Tích hợp đang chạy từ 08/12 (CR-WFM-APP B4–B5): PCCE đọc HDS `pcce_hds` bằng SQL login `wfmuser2`, quét 15 phút, `TrustServerCertificate=true` tạm thời; Finesse XMPP 5223 TLS bằng supervisor `svc_wfm_sup` (Agent ID `4260519`, giám sát team `5000`, `5001`, `5005`). **Ô tài khoản Finesse phải điền Login ID:** dùng tên thì REST đạt nhưng XMPP báo `not-authorized` (đã xác minh 08/12).
+- 08/12/2026 (CR-WFM-APP B5c-U): kết nối Finesse dùng supervisor `80090` `ucrmv4_sup01` (team UCRMV4); 31 user team UCRMV4 trong nhóm `UCRMV4`, máy lẻ = Login ID. Mẫu nhập Excel của WFM không có cột máy lẻ và mật khẩu: máy lẻ phải sửa từng user; WFM tự sinh mật khẩu tạm, chỉ hiện 1 lần.
 - **AD UAT .20:** DNS và NTP. CA `pcce3uat-UAT-AD-CA` (fingerprint SHA-256 `A8:FC:…:82:99`) có thể đặt trên máy `UAT-AD`: suy luận từ tên mặc định của AD CS, chưa xác minh.
 - **Nguồn image:**
   - image WFM: tự dựng trên VM từ source GitLab (CR-WFM-APP rev 3, P8). Lúc build cần Docker Hub, MCR, NuGet, npm, apt;
