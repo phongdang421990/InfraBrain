@@ -1187,21 +1187,21 @@ SELECT name, type_desc, is_disabled FROM sys.server_principals WHERE name LIKE '
 ```
 **Mong đợi:**
 - `win_only = 0`, tức SQL Server cho đăng nhập bằng SQL login. Ra `1` thì **dừng**: muốn bật chế độ hỗn hợp phải restart SQL Server, việc đó là change riêng, hỏi team PCCE trước.
-- Đúng 1 database `<inst>_hds`, `ONLINE`. Ghi tên này lại: dùng ở các bước dưới và ở B4c.
+- Đúng 1 database `pcce_hds`, `ONLINE` (ảnh SSMS Đăng gửi 08/12: SQL Server 15.0.2000.5, có `pcceInventory`, `pcce_awdb`, `pcce_hds`).
 - Chưa có login nào tên chứa `wfm`.
 - `Certificate` rỗng nghĩa là SQL Server dùng chứng chỉ tự sinh, khi đó B4c gần như chắc báo lỗi chứng chỉ (dự kiến phải sang B4d) [SL]. Có thumbprint thì ghi lại để xem CA nào cấp.
 
-Thực hiện (SSMS). Đăng thay `<inst>_hds` bằng tên vừa thấy và gõ mật khẩu ngay trong cửa sổ truy vấn. Không lưu file `.sql`, đóng cửa sổ không lưu.
+Thực hiện (SSMS). Đăng gõ mật khẩu ngay trong cửa sổ truy vấn. Không lưu file `.sql`, đóng cửa sổ không lưu.
 ```sql
 USE [master];
-CREATE LOGIN [svc_wfm_hds_ro] WITH PASSWORD = N'<Dang go>', DEFAULT_DATABASE = [<inst>_hds], CHECK_POLICY = ON, CHECK_EXPIRATION = OFF;
-USE [<inst>_hds];
+CREATE LOGIN [svc_wfm_hds_ro] WITH PASSWORD = N'<Dang go>', DEFAULT_DATABASE = [pcce_hds], CHECK_POLICY = ON, CHECK_EXPIRATION = OFF;
+USE [pcce_hds];
 CREATE USER [svc_wfm_hds_ro] FOR LOGIN [svc_wfm_hds_ro];
 ALTER ROLE [db_datareader] ADD MEMBER [svc_wfm_hds_ro];
 ```
 Verify (SSMS, chỉ đọc):
 ```sql
-USE [<inst>_hds];
+USE [pcce_hds];
 SELECT dp.name AS member, r.name AS role_name FROM sys.database_role_members m JOIN sys.database_principals r ON r.principal_id = m.role_principal_id JOIN sys.database_principals dp ON dp.principal_id = m.member_principal_id WHERE dp.name = 'svc_wfm_hds_ro';
 EXECUTE AS LOGIN = 'svc_wfm_hds_ro';
 SELECT HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'INSERT') AS can_insert, HAS_PERMS_BY_NAME('master', 'DATABASE', 'CONNECT') AS master_connect;
@@ -1219,7 +1219,7 @@ REVERT;
 
 **Rollback B4a:**
 ```sql
-USE [<inst>_hds]; DROP USER [svc_wfm_hds_ro];
+USE [pcce_hds]; DROP USER [svc_wfm_hds_ro];
 USE [master]; DROP LOGIN [svc_wfm_hds_ro];
 ```
 
@@ -1254,7 +1254,7 @@ cd /opt/wfm && sed -i 's/^Integration__Scan__Enabled=true$/Integration__Scan__En
 
 #### B4c. Khai HDS trên giao diện (Đăng) [TL §15.2]
 1. Đăng nhập tenant, vào **Cài đặt › Tích hợp và hệ thống › Kết nối tổng đài › PCCE › Kết nối**.
-2. Máy chủ `uat-awds.pcce3uat.com`, cổng `1433`, tên CSDL `<inst>_hds`, tài khoản `svc_wfm_hds_ro`; Đăng gõ mật khẩu.
+2. Máy chủ `uat-awds.pcce3uat.com`, cổng `1433`, tên CSDL `pcce_hds`, tài khoản `svc_wfm_hds_ro`; Đăng gõ mật khẩu.
 3. Bấm nút kiểm kết nối.
 4. Đạt thì bật quét. Lượt quét đầu chạy ngoài giờ test của team PCCE.
 
@@ -1296,6 +1296,18 @@ cd /opt/wfm && sed -i '/^Integration__Sources__TrustServerCertificate=true$/d' w
 ```
 
 #### B5a. Supervisor riêng cho WFM (Đăng, trên AD UAT và PCCE UAT)
+**Claude xem cceadmin 08/12 (chỉ đọc, `https://172.31.245.53/cceadmin`, phiên `uat pcceadmin` của Đăng; chỉ mở xem, bấm Cancel, không lưu):**
+- Form agent PCCE 12 (mở xem `vtb.sup01`): Username dạng `<tên>@pcce3uat.com`, First/Last Name, Agent ID (hệ thống cấp), Description, Department, Site, Desk Settings, Team; bên phải có **Is Supervisor**, **Enable SSO**, **Login Enabled**, **Change Password** (mật khẩu lưu trên CCE). Tab **Supervised Teams** có nút `+` để gán team: gán team cho supervisor làm ngay trên form agent.
+- Có sẵn 8 supervisor, đều không bật SSO, có ô mật khẩu CCE. Vì vậy supervisor ở PCCE UAT nhiều khả năng đăng nhập Finesse bằng mật khẩu CCE, **không cần user AD** [SL]. Chưa kiểm user AD của các supervisor có sẵn; Đăng kiểm bằng lệnh chỉ đọc dưới đây trước bước 1.
+- Team liên quan VTB: `VTB_UAT` (9 agent, 5 supervisor), `VTB_UAT02` (16 agent, 5 supervisor), `VTB_UAT03` (0 agent, 1 supervisor). Danh sách không hiện ID; lấy ID ở phần Verify của B4a.
+- **Sửa bước:** bước 1 (user AD) chỉ làm nếu `vtb.sup01` có user AD tương ứng. Bước 2 làm theo form trên: Username `svc_wfm_sup@pcce3uat.com`, tích Is Supervisor, không tích Enable SSO, tích Login Enabled, Change Password (Đăng gõ), Desk Settings như supervisor VTB đang có, Team để trống hoặc `VTB_UAT03`; bước 3 gán team trong tab Supervised Teams của chính agent này.
+
+Kiểm user AD của supervisor có sẵn (chỉ đọc, PowerShell trên máy join domain `pcce3uat.com`, ví dụ `uat-awds`):
+```powershell
+([adsisearcher]'(|(sAMAccountName=vtb.sup01)(userPrincipalName=vtb.sup01@pcce3uat.com))').FindAll() | ForEach-Object { $_.Path }
+```
+Không ra dòng nào: supervisor không cần user AD, bỏ bước 1.
+
 Kiểm trước (chỉ đọc), PowerShell admin trên `uat-ad`:
 ```powershell
 Get-ADUser -Filter "SamAccountName -like '*wfm*'" | Format-Table SamAccountName,Enabled,DistinguishedName
