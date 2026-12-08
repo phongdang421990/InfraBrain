@@ -5,7 +5,7 @@ risk: TB
 window: "Giờ hành chính. VM mới, chưa có người dùng, không gián đoạn hệ thống nào khác"
 systems: [WFM UAT uat-wfm 172.31.245.120, ESXi 10.179.110.26, UAT HDS 172.31.245.53, UAT Finesse 172.31.245.56, AD UAT 172.31.245.20]
 customer: "[[VietinBank]]"
-updated: 2026-12-05
+updated: 2026-12-08
 tags: [change, wfm, vietinbank, uat, fhn01, docker, postgresql, redis, haproxy]
 ---
 # CR 2026-12-04: Cài AI-WFM lên VM UAT `uat-wfm` (CR-WFM-APP)
@@ -136,7 +136,7 @@ tags: [change, wfm, vietinbank, uat, fhn01, docker, postgresql, redis, haproxy]
 | P-2 | VM ra được Docker Hub (P6, P8) và MCR, NuGet, npm, apt của image nền (P8). Kiểm ở P0 | — | **Đạt** 04/12 ~17:16 (P0): Docker Hub ra `401`; MCR, NuGet, npm, `archive.ubuntu.com`, `security.ubuntu.com`, `deb.debian.org` đều ra `200` |
 | G0 | Chỉ nối **PCCE UAT**, không nối PCCE3 PROD | Anh Phong / anh Thanh | **Đóng 06/12 ~18:50:** Đăng xác nhận trong chat: WFM chỉ nối PCCE UAT (HDS .53, Finesse .56), không nối PCCE3 PROD, chỉ dùng dữ liệu UAT |
 | G1 | Có image BE, FE và script `00_create_role_and_databases.sql` đúng commit đã chốt. Từ rev 3:<br>• commit: Đăng chốt 04/12 theo tài liệu (#134);<br>• image: tự dựng ở P8 (#135);<br>• script: lấy từ repo DB, P8 tách ra (#136) | Đăng | **Đạt** 05/12 (P8b): 2 image mang label đúng commit đã chốt; file SQL sha256 `8071b0b6…9b98`, khớp source DB |
-| G4 | Có đủ:<br>• SQL login chỉ đọc trên HDS UAT, tên database HDS;<br>• tài khoản supervisor Finesse riêng cho WFM, danh sách team ID | Anh Phong / team PCCE | Mở (#118). Chặn pha B |
+| G4 | Có đủ:<br>• SQL login chỉ đọc trên HDS UAT, tên database HDS;<br>• tài khoản supervisor Finesse riêng cho WFM, danh sách team ID | Đăng (Đăng trả lời 08/12: tự tạo) | Mở (#118). Đăng tự tạo ở B4a, B5a (rev 3.4); đóng khi B4a, B5a đạt |
 | G6 | Chứng chỉ `uat-wfm.pcce3uat.com` do CA UAT cấp; bản ghi A/PTR trên AD UAT | Đăng / admin AD UAT | **Đóng 06/12 18:44.** Chứng chỉ đạt 18:01 (B1c); A/PTR đạt 18:44 (B2) |
 
 ---
@@ -1020,9 +1020,9 @@ Từ máy trạm: chạy lại 3 lệnh `live`, `ready`, `HEALTH` của A5.
 |---|---|---|---|---|
 | B1 | **Chứng chỉ chính thức:**<br>• Đăng hoặc admin AD dùng `wfm.csr` (từ P4) để xin chứng chỉ template Web Server từ `pcce3uat-UAT-AD-CA`, rồi chép `wfm.crt` vào `/opt/wfm/certs/`.<br>• Kiểm chứng chỉ: `openssl verify -CAfile /opt/wfm/ca/pcce3uat-UAT-AD-CA.crt wfm.crt`.<br>• Kiểm khớp khoá: so `openssl x509 -noout -pubkey -in wfm.crt \| sha256sum` với `openssl pkey -in wfm.key -pubout \| sha256sum`.<br>• Ghi tại chỗ: `cat wfm.crt ../ca/pcce3uat-UAT-AD-CA.crt wfm.key > wfm.pem`, rồi `docker compose restart proxy`.<br>• Khi máy người dùng đã tin CA UAT: đặt `WFM_HSTS=max-age=31536000; includeSubDomains`, rồi `docker compose up -d web` | Đăng / admin AD; Claude gõ lệnh | `openssl s_client` thấy issuer là CA UAT, `Verify return code: 0` (dùng CA UAT) | Ghi lại `wfm.pem` từ chứng chỉ tạm. Chứng chỉ tạm đã hết hạn thì chạy lại P4a (dùng lại khoá cũ), rồi `docker compose restart proxy` |
 | B2 | **Bản ghi A/PTR** `uat-wfm.pcce3uat.com` → 172.31.245.120 trên AD UAT .20 | Đăng / admin AD (change trên AD) | `nslookup uat-wfm.pcce3uat.com 172.31.245.20` | Xoá bản ghi |
-| B3 | **Tạo tenant VTB UAT** theo §14.2: số agent theo hợp đồng, shard `local`, tài khoản quản trị. Múi giờ `Asia/Ho_Chi_Minh` (§15.1) | Đăng (Đăng xác nhận 06/12 tự làm phần Triển khai, #142) | Đăng nhập tenant `/login` được | Khoá tenant trên `/root` |
-| B4 | **HDS** (§15.2):<br>• Trên giao diện: máy chủ `uat-awds.pcce3uat.com`, cổng 1433, tên CSDL, SQL login chỉ đọc. Người giữ tài khoản tự nhập.<br>• Trên VM: `sed -i 's/^Integration__Scan__Enabled=false$/Integration__Scan__Enabled=true/' /opt/wfm/wfm.env && docker compose up -d api`.<br>• Gặp lỗi TLS: dừng, xin duyệt riêng cho `Integration__Sources__TrustServerCertificate=true` [TL L578] | Triển khai + Claude | Nút kiểm kết nối đạt; tab Lịch chạy và Nhật ký có lượt quét thành công; số cuộc gọi khớp CUIC | Đặt lại `false`, `docker compose up -d api`; tắt quét trên giao diện |
-| B5 | **Finesse** (§15.3):<br>• Trên giao diện: máy chủ `uat-finesse.pcce3uat.com`, REST 8445, XMPP **5223 TLS**, tài khoản supervisor riêng, team ID.<br>• Trên VM: `Integration__AgentState__Enabled=true`, cách làm như B4 | Triển khai + Claude | Đổi trạng thái 1 agent test, màn Tuân thủ thấy trong vài giây [TL L585] | Như B4 |
+| B3 | **Tạo tenant VTB UAT** theo §14.2: số agent theo hợp đồng, shard `local`, tài khoản quản trị. Múi giờ `Asia/Ho_Chi_Minh` (§15.1). Lệnh chi tiết: mục rev 3.4 bên dưới | Đăng (Đăng xác nhận 06/12 tự làm phần Triển khai, #142) | Đăng nhập tenant `/login` được | Khoá tenant trên `/root` |
+| B4 | **HDS** (§15.2):<br>• Trên giao diện: máy chủ `uat-awds.pcce3uat.com`, cổng 1433, tên CSDL, SQL login chỉ đọc. Người giữ tài khoản tự nhập.<br>• Trên VM: `sed -i 's/^Integration__Scan__Enabled=false$/Integration__Scan__Enabled=true/' /opt/wfm/wfm.env && docker compose up -d api`.<br>• Gặp lỗi TLS: dừng, xin duyệt riêng cho `Integration__Sources__TrustServerCertificate=true` [TL L578]. **Rev 3.4 thay bằng B4a–B4d bên dưới** | Đăng (SQL login, giao diện) + Claude (VM) | Nút kiểm kết nối đạt; tab Lịch chạy và Nhật ký có lượt quét thành công; số cuộc gọi khớp CUIC | Đặt lại `false`, `docker compose up -d api`; tắt quét trên giao diện |
+| B5 | **Finesse** (§15.3):<br>• Trên giao diện: máy chủ `uat-finesse.pcce3uat.com`, REST 8445, XMPP **5223 TLS**, tài khoản supervisor riêng, team ID.<br>• Trên VM: `Integration__AgentState__Enabled=true`, cách làm như B4. **Rev 3.4 thay bằng B5a–B5c bên dưới** | Đăng (AD, PCCE, giao diện) + Claude (VM) | Đổi trạng thái 1 agent test, màn Tuân thủ thấy trong vài giây [TL L585] | Như B4 |
 | B6 | **Người dùng vào web.** Đăng xác nhận 06/12: người dùng là khách hàng VTB (UAT). Còn thiếu: dải mạng phía VTB, đường vào (FG FHN1 hay reverse proxy UAT .75), DNS và việc máy VTB tin CA `pcce3uat-UAT-AD-CA` | net-warden, CR riêng (#121) | — | — |
 
 ### Pha B1–B2 (rev 3.3): chứng chỉ chính thức và bản ghi DNS
@@ -1123,6 +1123,256 @@ Thu hồi chứng chỉ trên CA (`certutil -revoke <serial> 4`) chỉ khi cần
 
 **Thứ tự:** B2 → B1a → B1b → B1c. B2 và B1 độc lập; B2 lỗi thì B1 vẫn làm được (vẫn dùng file hosts).
 
+### Pha B3–B5 (rev 3.4): tenant, HDS, Finesse
+Đủ điều kiện từ 08/12: G0 đóng và #142 đóng (Đăng xác nhận 06/12); G4 chuyển sang Đăng tự làm (Đăng trả lời 08/12: "Anh tự tạo" SQL login HDS và tài khoản supervisor Finesse). Mã duyệt riêng: **"DUYỆT CR-WFM-APP-B3-B5"**, chỉ có hiệu lực **sau khi** mục này được trình. Mã này áp dụng cho B3, B4a–B4d, B5a–B5c và rollback viết dưới đây. B6 không thuộc mã này.
+
+**Mục tiêu:**
+- B3: có tenant VTB UAT, đăng nhập `/login` được.
+- B4: WFM quét lịch sử cuộc gọi từ HDS UAT bằng một SQL login chỉ đọc.
+- B5: WFM nhận trạng thái agent từ Finesse UAT bằng một supervisor riêng.
+
+**Impact:**
+- B3: chỉ trong WFM (database W01–W03 trên VM).
+- B4a, trên `uat-awds` (.53, AW-HDS-DDS của PCCE UAT): thêm 1 SQL login và 1 user trong database HDS, quyền `db_datareader`.
+  - Không đổi chế độ xác thực của SQL Server, không restart dịch vụ.
+  - Lượt quét đầu đọc nhiều: chạy ngoài giờ test của team PCCE.
+- B5a, trên AD UAT và PCCE UAT:
+  - thêm 1 user AD trong `pcce3uat.com`;
+  - thêm 1 agent có cờ Supervisor, không skill group, không thiết bị;
+  - gán agent đó làm supervisor của các team cần theo dõi.
+  - Không đổi agent, skill group, routing đang có. Agent mới chiếm 1 chỗ trong số agent cấu hình của PCCE UAT [SL].
+- B4b, B4d, B5b, trên VM: sửa 1 dòng `wfm.env`, rồi `docker compose up -d api` tạo lại container `api`.
+  - API ngừng khoảng 10–30 giây.
+  - Khoá DataProtection nằm trong container nên mất (#147); người đang đăng nhập có thể phải đăng nhập lại [SL].
+- Không đụng PCCE3 PROD (G0).
+
+**Đã kiểm từ trước (chỉ đọc):**
+- A4: container `api` tới được HDS 1433, Finesse 8445 và 5223.
+- P4b: Finesse cổng 8445 gửi CA UAT mới (`3469BBA7…D56A`); cổng 5223 kiểm bằng bundle của container ra `Verify return code: 0`. Vậy phía Finesse không vướng CA cũ `FB124797…`. Phía HDS chưa biết: SQL Server thường dùng chứng chỉ tự sinh; phần kiểm trước của B4a cho biết.
+
+**Ai làm:**
+- Đăng làm B3, B4a, B4c, B5a, B5c (giao diện, SSMS, AD) và tự gõ mọi mật khẩu. Mật khẩu lưu vào password manager, không ghi vào vault.
+- Claude chạy khối trên VM (B4b, B4d, B5b) qua tab Terminal như Quy tắc 1, chạy khối `Bv` (chỉ đọc), và ghi kết quả.
+
+**Thứ tự:** B3 → B4a → B4b → B4c (→ B4d chỉ khi B4c báo lỗi chứng chỉ) → B5a → B5b → B5c. Bước nào không đạt thì dừng, báo lại, không sang bước sau.
+
+**Tên đề xuất** (Đăng đổi được; đổi thì thay ở mọi chỗ trong khối trước khi chạy): SQL login `svc_wfm_hds_ro`; user AD `svc_wfm_sup`.
+
+#### B3. Tạo tenant (Đăng, trình duyệt) [TL §14]
+1. Mở `https://uat-wfm.pcce3uat.com/root/login`, đăng nhập `root@wfm.local`. Nếu chưa đổi mật khẩu root ở A5 thì đổi ngay [TL L526].
+2. **Tenant → Tạo tenant**:
+   - **Thông tin liên hệ:** tên tenant (đề xuất `VTB UAT`), email quản trị (cũng là tên đăng nhập), điện thoại;
+   - **Giấy phép:** loại **Dùng thử**, số agent theo phạm vi UAT (Đăng điền; vault chưa có số này);
+   - **Hạ tầng:** Shard **Tự chọn shard còn chỗ** (chỉ có `local`), bật **Cho phép đăng nhập**;
+   - **Tài khoản quản trị:** Đăng đặt mật khẩu.
+3. Chờ vài chục giây cho hệ thống cấp tenant. Mở `https://uat-wfm.pcce3uat.com/login`, đăng nhập bằng tài khoản quản trị tenant.
+4. **Cài đặt › Cấu hình chung:** múi giờ `Asia/Ho_Chi_Minh` [TL §15.1].
+
+**Verify:**
+- Tenant có trong danh sách ở `/root`; đăng nhập `/login` được; múi giờ đã lưu.
+- Khối `Bv` (Claude, chỉ đọc): log `api` có dòng cấp tenant, không có lỗi. Dòng đăng nhập ghi IP máy của Đăng (10.69.68.8), không phải 172.19.10.10, tức `KnownProxies` đúng (đóng việc mở "Kiểm `KnownProxies`").
+
+**Rollback B3:** trên `/root`, tắt **Cho phép đăng nhập** của tenant. Xoá tenant không thuộc CR này.
+
+#### B4a. SQL login chỉ đọc trên HDS UAT (Đăng, trên `uat-awds`)
+Kiểm trước (chỉ đọc), PowerShell quyền admin:
+```powershell
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\MSSQL*.MSSQLSERVER\MSSQLServer\SuperSocketNetLib' | Select-Object PSPath,Certificate,ForceEncryption
+```
+Kiểm trước (chỉ đọc), SSMS đăng nhập Windows:
+```sql
+SELECT SERVERPROPERTY('ProductVersion') AS ver, SERVERPROPERTY('IsIntegratedSecurityOnly') AS win_only;
+SELECT name, state_desc FROM sys.databases WHERE name LIKE '%[_]hds' OR name LIKE '%[_]awdb';
+SELECT name, type_desc, is_disabled FROM sys.server_principals WHERE name LIKE '%wfm%';
+```
+**Mong đợi:**
+- `win_only = 0`, tức SQL Server cho đăng nhập bằng SQL login. Ra `1` thì **dừng**: muốn bật chế độ hỗn hợp phải restart SQL Server, việc đó là change riêng, hỏi team PCCE trước.
+- Đúng 1 database `<inst>_hds`, `ONLINE`. Ghi tên này lại: dùng ở các bước dưới và ở B4c.
+- Chưa có login nào tên chứa `wfm`.
+- `Certificate` rỗng nghĩa là SQL Server dùng chứng chỉ tự sinh, khi đó B4c gần như chắc báo lỗi chứng chỉ (dự kiến phải sang B4d) [SL]. Có thumbprint thì ghi lại để xem CA nào cấp.
+
+Thực hiện (SSMS). Đăng thay `<inst>_hds` bằng tên vừa thấy và gõ mật khẩu ngay trong cửa sổ truy vấn. Không lưu file `.sql`, đóng cửa sổ không lưu.
+```sql
+USE [master];
+CREATE LOGIN [svc_wfm_hds_ro] WITH PASSWORD = N'<Dang go>', DEFAULT_DATABASE = [<inst>_hds], CHECK_POLICY = ON, CHECK_EXPIRATION = OFF;
+USE [<inst>_hds];
+CREATE USER [svc_wfm_hds_ro] FOR LOGIN [svc_wfm_hds_ro];
+ALTER ROLE [db_datareader] ADD MEMBER [svc_wfm_hds_ro];
+```
+Verify (SSMS, chỉ đọc):
+```sql
+USE [<inst>_hds];
+SELECT dp.name AS member, r.name AS role_name FROM sys.database_role_members m JOIN sys.database_principals r ON r.principal_id = m.role_principal_id JOIN sys.database_principals dp ON dp.principal_id = m.member_principal_id WHERE dp.name = 'svc_wfm_hds_ro';
+EXECUTE AS LOGIN = 'svc_wfm_hds_ro';
+SELECT HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'INSERT') AS can_insert, HAS_PERMS_BY_NAME('master', 'DATABASE', 'CONNECT') AS master_connect;
+SELECT AgentTeamID, EnterpriseName FROM dbo.t_Agent_Team ORDER BY AgentTeamID;
+REVERT;
+```
+**Mong đợi:**
+- Chỉ 1 dòng: `svc_wfm_hds_ro`, `db_datareader`.
+- `can_insert = 0`.
+- Đọc được danh sách team. Đây là bảng cấu hình, không phải dữ liệu khách hàng; Đăng chọn team cần theo dõi cho B5a và ghi lại `AgentTeamID`. Bảng không có trong HDS thì bỏ dòng này, lấy ID team ở B5a [KTC].
+
+**Lưu ý:**
+- Quyền `db_datareader` cho đọc mọi bảng của database HDS, không cho ghi. Tài liệu không nêu WFM đọc những bảng nào, nên chưa thu hẹp hơn được; muốn thu hẹp thì hỏi dev danh sách bảng (Việc còn mở).
+- `CHECK_EXPIRATION = OFF`: mật khẩu tài khoản dịch vụ không tự hết hạn, tránh feed tự ngừng. Đăng tự đặt lịch đổi.
+
+**Rollback B4a:**
+```sql
+USE [<inst>_hds]; DROP USER [svc_wfm_hds_ro];
+USE [master]; DROP LOGIN [svc_wfm_hds_ro];
+```
+
+#### B4b. Bật cờ quét HDS (VM, khối `B4b`)
+```bash
+#!/bin/bash
+set -euo pipefail
+cd /opt/wfm
+n=$(grep -c '^Integration__Scan__Enabled=false$' wfm.env || true)
+if [ "$n" != "1" ]; then echo "STOP: khong thay dong Scan=false (n=$n)"; exit 1; fi
+sed -i 's/^Integration__Scan__Enabled=false$/Integration__Scan__Enabled=true/' wfm.env
+grep -E '^Integration__(Scan|AgentState)__Enabled=' wfm.env
+stat -c '%U:%G %a %s' wfm.env
+docker compose config -q
+docker compose up -d api
+sleep 45
+docker compose ps api
+docker compose logs --since 2m api 2>&1 | grep -ciE '(^|[^[:alpha:]])(fail|crit|err|error|ftl|fatal)([^[:alpha:]]|$)' || true
+```
+**Mong đợi:**
+- `Integration__Scan__Enabled=true`, `Integration__AgentState__Enabled=false`.
+- `wfm.env` vẫn `root:root 600`, ngắn hơn trước 1 byte (`false` thành `true`).
+- `api` Up (healthy). Lệnh đếm lỗi ra `0`.
+- Máy trạm (Claude, chỉ đọc): `/health/live`, `/health/ready` ra `200`.
+
+**Lưu ý:** `grep -E` chỉ in 2 dòng cờ, không in secret (Quy tắc 2). `wfm.env` không phải file bind-mount, nên dùng `sed -i` được (Quy tắc 3).
+
+**Rollback B4b:**
+```bash
+cd /opt/wfm && sed -i 's/^Integration__Scan__Enabled=true$/Integration__Scan__Enabled=false/' wfm.env && docker compose up -d api && docker compose ps api
+```
+
+#### B4c. Khai HDS trên giao diện (Đăng) [TL §15.2]
+1. Đăng nhập tenant, vào **Cài đặt › Tích hợp và hệ thống › Kết nối tổng đài › PCCE › Kết nối**.
+2. Máy chủ `uat-awds.pcce3uat.com`, cổng `1433`, tên CSDL `<inst>_hds`, tài khoản `svc_wfm_hds_ro`; Đăng gõ mật khẩu.
+3. Bấm nút kiểm kết nối.
+4. Đạt thì bật quét. Lượt quét đầu chạy ngoài giờ test của team PCCE.
+
+**Verify:**
+- Nút kiểm kết nối đạt; tab **Lịch chạy** và **Nhật ký** có lượt quét thành công.
+- Số cuộc gọi của 1 ngày, 1 hàng đợi khớp báo cáo CUIC (Đăng so).
+- Khối `Bv` (Claude, chỉ đọc): log `api` không có lỗi kết nối HDS.
+
+**Báo lỗi chứng chỉ** (thông báo có `certificate`, `SSL` hoặc `The certificate chain was issued by an authority that is not trusted`): dừng, sang B4d. Lỗi khác (đăng nhập sai, timeout): dừng, báo lại, không sang B4d.
+
+**Rollback B4c:** tắt quét trên giao diện, xoá thông tin kết nối.
+
+#### B4d. Bỏ kiểm chứng chỉ SQL Server của HDS (VM, khối `B4d`; chỉ chạy khi B4c báo lỗi chứng chỉ)
+Cách tạm mà tài liệu cho phép [TL L578].
+- **Đánh đổi:** bỏ kiểm chứng chỉ thì máy nào trong VLAN 245 giả được HDS cũng nhận được mật khẩu SQL login của WFM [SL]. Chấp nhận được ở UAT, vì login chỉ đọc dữ liệu UAT.
+- **Cách đúng, làm sau:** cấp cho SQL Server của HDS một chứng chỉ do CA UAT cấp. Việc đó cần restart SQL Server, là change riêng với team PCCE (Việc còn mở).
+```bash
+#!/bin/bash
+set -euo pipefail
+cd /opt/wfm
+if grep -q '^Integration__Sources__TrustServerCertificate=' wfm.env; then echo 'STOP: da co bien TrustServerCertificate'; exit 1; fi
+[ -z "$(tail -c1 wfm.env)" ] || echo >> wfm.env
+echo 'Integration__Sources__TrustServerCertificate=true' >> wfm.env
+grep -E '^Integration__' wfm.env | grep -vi secret
+stat -c '%U:%G %a %s' wfm.env
+docker compose config -q
+docker compose up -d api
+sleep 45
+docker compose ps api
+```
+**Mong đợi:**
+- In ra 3 dòng: `Integration__Scan__Enabled=true`, `Integration__AgentState__Enabled=false` và `Integration__Sources__TrustServerCertificate=true`. `grep -vi secret` loại dòng `Integration__Webhook__Secret`.
+- `wfm.env` vẫn `root:root 600`; `api` Up.
+- Sau đó Đăng bấm lại nút kiểm kết nối ở B4c. Kiểm lại phần Verify của B4c.
+
+**Rollback B4d:**
+```bash
+cd /opt/wfm && sed -i '/^Integration__Sources__TrustServerCertificate=true$/d' wfm.env && docker compose up -d api && docker compose ps api
+```
+
+#### B5a. Supervisor riêng cho WFM (Đăng, trên AD UAT và PCCE UAT)
+Kiểm trước (chỉ đọc), PowerShell admin trên `uat-ad`:
+```powershell
+Get-ADUser -Filter "SamAccountName -like '*wfm*'" | Format-Table SamAccountName,Enabled,DistinguishedName
+```
+Mong đợi: chưa có user nào. Đăng chọn OU (cùng OU với tài khoản dịch vụ hoặc supervisor UAT khác, nếu có).
+
+1. **User AD** (`uat-ad`, PowerShell admin; Đăng thay `<OU>` và gõ mật khẩu ở dấu nhắc):
+```powershell
+New-ADUser -Name svc_wfm_sup -SamAccountName svc_wfm_sup -UserPrincipalName svc_wfm_sup@pcce3uat.com -Path '<OU>' -AccountPassword (Read-Host -AsSecureString 'Mat khau svc_wfm_sup') -Enabled $true -PasswordNeverExpires $true -Description 'AI-WFM UAT Finesse supervisor (CR-WFM-APP B5a)'
+Get-ADUser svc_wfm_sup -Properties PasswordNeverExpires | Format-List SamAccountName,UserPrincipalName,Enabled,PasswordNeverExpires,DistinguishedName
+```
+2. **Agent Supervisor**, trên Unified CCE Administration của PCCE UAT (thường ở AW `uat-awds`, đường dẫn `/cceadmin`) [KTC]:
+   - **Users › Agents › New**: tạo agent mới, tích **Supervisor**, gắn với tài khoản domain `svc_wfm_sup@pcce3uat.com`;
+   - không gán skill group, không gán thiết bị hay extension;
+   - ghi lại **Agent ID** do hệ thống cấp. Tên các ô có thể khác trên PCCE 12 [KTC].
+3. **Teams:** mở từng team cần theo dõi (ID lấy ở B4a), thêm `svc_wfm_sup` vào danh sách **Supervisors**. Không đổi danh sách agent của team.
+
+**Verify** (Đăng, trình duyệt, chỉ đọc):
+- Mở `https://uat-finesse.pcce3uat.com:8445/finesse/api/User/<Agent ID>`, đăng nhập bằng `svc_wfm_sup` khi trình duyệt hỏi.
+- XML trả về có `<role>Supervisor</role>` trong `<roles>`, và `<teams>` liệt kê đúng các team đã gán.
+- Cấu hình mới có thể mất vài phút mới sang Finesse. Báo `401` hoặc không có role Supervisor sau 10 phút thì dừng, báo lại.
+
+**Rollback B5a:**
+- gỡ `svc_wfm_sup` khỏi danh sách Supervisors của từng team;
+- xoá agent trên Unified CCE Administration;
+- `Disable-ADAccount svc_wfm_sup` (xoá user AD thì đi change riêng).
+
+#### B5b. Bật cờ trạng thái agent (VM, khối `B5b`)
+```bash
+#!/bin/bash
+set -euo pipefail
+cd /opt/wfm
+n=$(grep -c '^Integration__AgentState__Enabled=false$' wfm.env || true)
+if [ "$n" != "1" ]; then echo "STOP: khong thay dong AgentState=false (n=$n)"; exit 1; fi
+sed -i 's/^Integration__AgentState__Enabled=false$/Integration__AgentState__Enabled=true/' wfm.env
+grep -E '^Integration__' wfm.env | grep -vi secret
+stat -c '%U:%G %a %s' wfm.env
+docker compose config -q
+docker compose up -d api
+sleep 45
+docker compose ps api
+docker compose logs --since 2m api 2>&1 | grep -ciE '(^|[^[:alpha:]])(fail|crit|err|error|ftl|fatal)([^[:alpha:]]|$)' || true
+```
+**Mong đợi:**
+- `Integration__Scan__Enabled=true`, `Integration__AgentState__Enabled=true`; có thêm dòng `TrustServerCertificate` nếu đã chạy B4d.
+- `wfm.env` vẫn `root:root 600`; `api` Up; lệnh đếm lỗi ra `0`.
+
+**Rollback B5b:**
+```bash
+cd /opt/wfm && sed -i 's/^Integration__AgentState__Enabled=true$/Integration__AgentState__Enabled=false/' wfm.env && docker compose up -d api && docker compose ps api
+```
+
+#### B5c. Khai Finesse trên giao diện (Đăng) [TL §15.3]
+1. **Cài đặt › Tích hợp và hệ thống › Kết nối tổng đài › Finesse › Kết nối:**
+   - Máy chủ Finesse `uat-finesse.pcce3uat.com`. Máy chủ dự phòng để trống, vì UAT chỉ có 1 node.
+   - XMPP cổng **5223**, chọn TLS ngay từ đầu. Cổng 5222 đang đóng.
+   - REST cổng `8445`.
+2. Tài khoản `svc_wfm_sup`, Đăng gõ mật khẩu; ID các team đã gán ở B5a.
+3. Bật **Bật nhận trạng thái Agent**.
+
+**Verify:**
+- Đăng đổi trạng thái 1 agent test trên Finesse Desktop UAT. Màn **Tuân thủ** thấy trạng thái mới trong vài giây [TL L585].
+- Khối `Bv` (Claude, chỉ đọc): log `api` có kết nối Finesse, không có lỗi XMPP hay chứng chỉ.
+- Lỗi chứng chỉ Finesse: dừng, báo lại. Không tự đặt `Integration__AgentState__TrustServerCertificate`, vì P4b đã cho thấy container tin chứng chỉ Finesse.
+
+**Rollback B5c:** tắt **Bật nhận trạng thái Agent**, xoá thông tin kết nối.
+
+#### Bv. Đọc log `api` (VM, chỉ đọc; dùng sau B3, B4c, B4d, B5c)
+```bash
+#!/bin/bash
+cd /opt/wfm
+docker compose ps api
+docker compose logs --since 30m --no-log-prefix api 2>&1 | grep -iE 'tenant|provision|login|pcce|hds|scan|finesse|xmpp|agentstate|certificate|ssl|tls' | sed -E 's/(password|pwd|secret|token)=[^; ]*/\1=***/Ig' | tail -40
+docker compose logs api 2>&1 | grep -c access_token
+```
+**Mong đợi:** như phần Verify của từng bước. Lệnh cuối ra `0` (log không ghi JWT, như A5). `sed` che mọi chuỗi dạng `password=`, `secret=`, `token=` nếu app có ghi.
+
 ---
 
 ## 7. Việc còn mở
@@ -1134,7 +1384,10 @@ Thu hồi chứng chỉ trên CA (`certutil -revoke <serial> 4`) chỉ khi cần
 - [ ] Đăng lưu `Secrets__EncryptionKey` và 3 mật khẩu vào password manager, sau P3.
 - [x] Đối chiếu fingerprint CA UAT trên AD (P-1, #141): đạt 05/12 ~10:13 trên console `uat-ad`, thumbprint `3469BBA7…D56A` khớp.
 - [ ] **Ưu tiên: thu hồi chứng chỉ template User cấp nhầm ở B1b lần 1** (06/12 17:15, serial `530000002AAF70FC77533C93EB00010000002A`, `UPN:Administrator@pcce3uat.com`, EKU Client Authentication). Khoá riêng của nó là `wfm.key` trên `uat-wfm`, cũng là khoá HAProxy dùng: ai đọc được khoá này (root trên VM, bản sao lưu `/data/backup/wfm`, `opt-wfm.tgz`) có thể đăng nhập domain UAT bằng chứng chỉ với quyền Administrator, nếu domain cho phép đăng nhập bằng chứng chỉ (PKINIT) [SL]. Thu hồi trên CA (`certutil -revoke 530000002AAF70FC77533C93EB00010000002A 4` rồi `certutil -crl`) qua change riêng trên `uat-ad`, không thuộc CR này. Đăng quyết định 06/12 ~18:02: **để thu hồi sau**.
-- [ ] Trước pha B: CA còn chứng chỉ cũ `FB124797…7591` (hạn 13/12/2027), còn P4b chỉ đưa CA mới vào container `api`. Đích nào ở pha B dùng chứng chỉ do CA cũ cấp thì container sẽ không tin. Kiểm chuỗi chứng chỉ của từng đích (HDS .53, Finesse) trước pha B.
+- [ ] Trước pha B: CA còn chứng chỉ cũ `FB124797…7591` (hạn 13/12/2027), còn P4b chỉ đưa CA mới vào container `api`. Đích nào ở pha B dùng chứng chỉ do CA cũ cấp thì container sẽ không tin. Kiểm chuỗi chứng chỉ của từng đích (HDS .53, Finesse) trước pha B. **08/12:** Finesse đạt (P4b: 8445 gửi CA mới, 5223 `Verify return code: 0`). HDS: xem phần kiểm trước của B4a và kết quả B4c.
+- [ ] Nếu phải chạy B4d: cấp cho SQL Server của HDS UAT chứng chỉ do CA UAT cấp (change riêng với team PCCE, cần restart SQL Server), rồi bỏ `Integration__Sources__TrustServerCertificate=true`.
+- [ ] Hỏi dev danh sách bảng HDS mà WFM đọc, để thu hẹp quyền của `svc_wfm_hds_ro` (hiện là `db_datareader` cả database).
+- [ ] Báo anh Phong / team PCCE: trên PCCE UAT có thêm SQL login `svc_wfm_hds_ro` và supervisor `svc_wfm_sup` cho WFM (sau B4a, B5a).
 - [x] Đăng duyệt pha A ("DUYỆT CR-WFM-APP-A"), 05/12 ~10:33.
 - [x] Đăng duyệt rev 3.1 (sửa template A1), 05/12 ~11:20, bằng câu "DUYỆT" (xem Phê duyệt).
 - [x] Đăng duyệt rev 3.2 (thêm A5a): "DUYỆT CR-WFM-APP-A rev 3.2", 05/12 ~12:10.
@@ -1147,7 +1400,7 @@ Thu hồi chứng chỉ trên CA (`certutil -revoke <serial> 4`) chỉ khi cần
 - [x] Nguồn image cho pha A (#135): tự dựng ở P8 từ source đúng commit (rev 3).
 - [ ] Khi dev gắn tag phát hành: so commit của tag với commit đã dựng. Khác thì dựng lại theo tag (lên rev hoặc CR mới).
 - [ ] Gitleaks báo có secret trong source BE (#145). Đăng chốt dựng image không chờ dev (04/12). Image chỉ nằm trên VM UAT, không đẩy lên registry nào; source tải về để ngoài vault. Chờ dev xác nhận: nếu là secret thật thì dev thu hồi hoặc đổi.
-- [ ] Ai làm phần Triển khai, tức tenant và cấu hình tích hợp trên giao diện (#142).
+- [x] Ai làm phần Triển khai, tức tenant và cấu hình tích hợp trên giao diện (#142): Đăng tự làm (06/12); Đăng tự tạo SQL login HDS và supervisor Finesse (08/12).
 - [ ] Thử restore bản `pg_dump` lên một database tạm, ghi lại thời gian; làm sau khi có dữ liệu thật.
 - [ ] Mỗi lần gói `ca-certificates` của Ubuntu được cập nhật, phải tạo lại `ca-bundle.crt`.
 - [ ] Sau B1: xoá chứng chỉ tạm. Xoá thư mục `*.rb-*` nếu có rollback.
@@ -1210,6 +1463,10 @@ Thu hồi chứng chỉ trên CA (`certutil -revoke <serial> 4`) chỉ khi cần
   - Bản `40-wfm-runtime-env.sh` sửa (sha256 `e1af31fb…4a1c`) đã thử trên Docker máy trạm với `nginx:alpine`. A1–A5 không đổi; A6, A7 giữ nguyên.
   - Ghi cách chạy mới (tab Terminal + `cr-run.sh`) vào Quy tắc 1.
 - **Rev 3.3 (05/12 ~14:40):** tách B1 (chứng chỉ chính thức) và B2 (A/PTR) khỏi pha B, viết lệnh, mong đợi, rollback. B1 xin chứng chỉ qua certsrv của `uat-ad` (máy trạm vào được cổng 80), không chép file qua console. Phần còn lại của pha B giữ nguyên, vẫn chờ G0, G4, #142.
+- **Rev 3.4 (08/12):** viết B3–B5 thành các bước chính xác, sau khi G0, #142 đóng (06/12) và Đăng nhận tự tạo tài khoản của G4 (08/12).
+  - **B4 tách thành 4 bước:** B4a SQL login `db_datareader` trên HDS UAT (Đăng); B4b bật cờ quét trên VM; B4c khai trên giao diện; B4d bỏ kiểm chứng chỉ SQL Server, chỉ chạy khi B4c báo lỗi chứng chỉ (rev 3.3 ghi phải xin duyệt riêng; rev 3.4 đưa vào cùng mã duyệt, có điều kiện).
+  - **B5 tách thành 3 bước:** B5a user AD và agent Supervisor trên PCCE UAT (Đăng); B5b bật cờ trên VM; B5c khai trên giao diện.
+  - Thêm khối `Bv` đọc log `api` (chỉ đọc, che chuỗi password/secret/token). B6 giữ nguyên, CR riêng.
 
 ## Phê duyệt
 - Pha P: trình ngày 04/12 (rev 2); tạm giữ chiều 04/12 vì chưa chốt mô hình triển khai (#146). Đăng chốt cùng chiều. Trình lại rev 3 ngày 04/12.
@@ -1227,6 +1484,7 @@ Thu hồi chứng chỉ trên CA (`certutil -revoke <serial> 4`) chỉ khi cần
   - 05/12 ~14:27: Đăng gõ "DUYỆT CR-WFM-APP-B" ngay sau khi pha A xong. **Chưa áp dụng, chưa chạy gì:** pha B mới có bảng B1–B6, chưa có khối lệnh chính xác, rollback và verify cho từng bước; và CR tự ghi G0, G4 chặn pha B, G6 chặn B1, cả 3 gate còn mở (#115, #118, #119, #141, #142). Khi đủ gate (hoặc Đăng tách phần chạy được trước) thì trình pha B đầy đủ và xin duyệt lại bằng cùng mã.
   - 05/12 ~14:30: Đăng gõ "DUYỆT CR-WFM-APP-B1-B2" **trước khi** B1–B2 được viết ra. Ghi nhận là Đăng chọn tách B1–B2; **không** tính là duyệt nội dung. Rev 3.3 viết B1–B2, trình 05/12 ~14:40, chờ Đăng gõ lại "DUYỆT CR-WFM-APP-B1-B2".
     - **Đã duyệt: 2026-12-06 ~16:57 (UTC+7).** Đăng gõ "DUYỆT CR-WFM-APP-B1-B2" trong chat, sau khi nội dung rev 3.3 đã được trình. Chỉ áp dụng cho B2, B1a, B1b, B1c và rollback đã viết; B3–B6 chưa duyệt. Vì cách ngày trình gần 1 ngày, trước mỗi bước vẫn chạy phần kiểm trước (chỉ đọc) như đã viết.
+  - **Pha B3–B5 (rev 3.4):** trình 08/12. Chờ Đăng gõ "DUYỆT CR-WFM-APP-B3-B5". Áp dụng cho B3, B4a–B4d (B4d có điều kiện), B5a–B5c và rollback đã viết. B6 không thuộc.
 
 ## Kết quả thực tế
 | Bước | Thời gian | Kết quả | Đạt? |
