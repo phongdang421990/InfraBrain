@@ -136,7 +136,7 @@ tags: [change, wfm, vietinbank, uat, fhn01, docker, postgresql, redis, haproxy]
 | P-2 | VM ra được Docker Hub (P6, P8) và MCR, NuGet, npm, apt của image nền (P8). Kiểm ở P0 | — | **Đạt** 04/12 ~17:16 (P0): Docker Hub ra `401`; MCR, NuGet, npm, `archive.ubuntu.com`, `security.ubuntu.com`, `deb.debian.org` đều ra `200` |
 | G0 | Chỉ nối **PCCE UAT**, không nối PCCE3 PROD | Anh Phong / anh Thanh | **Đóng 06/12 ~18:50:** Đăng xác nhận trong chat: WFM chỉ nối PCCE UAT (HDS .53, Finesse .56), không nối PCCE3 PROD, chỉ dùng dữ liệu UAT |
 | G1 | Có image BE, FE và script `00_create_role_and_databases.sql` đúng commit đã chốt. Từ rev 3:<br>• commit: Đăng chốt 04/12 theo tài liệu (#134);<br>• image: tự dựng ở P8 (#135);<br>• script: lấy từ repo DB, P8 tách ra (#136) | Đăng | **Đạt** 05/12 (P8b): 2 image mang label đúng commit đã chốt; file SQL sha256 `8071b0b6…9b98`, khớp source DB |
-| G4 | Có đủ:<br>• SQL login chỉ đọc trên HDS UAT, tên database HDS;<br>• tài khoản supervisor Finesse riêng cho WFM, danh sách team ID | Đăng (Đăng trả lời 08/12: tự tạo) | Mở (#118). Đăng tự tạo ở B4a, B5a (rev 3.4); đóng khi B4a, B5a đạt |
+| G4 | Có đủ:<br>• SQL login chỉ đọc trên HDS UAT, tên database HDS;<br>• tài khoản supervisor Finesse riêng cho WFM, danh sách team ID | Đăng (Đăng trả lời 08/12: tự tạo) | Mở (#118). SQL login `wfmuser2` đạt 08/12 (B4a); ID team `5000`, `5001`, `5005`. Còn supervisor Finesse (B5a) |
 | G6 | Chứng chỉ `uat-wfm.pcce3uat.com` do CA UAT cấp; bản ghi A/PTR trên AD UAT | Đăng / admin AD UAT | **Đóng 06/12 18:44.** Chứng chỉ đạt 18:01 (B1c); A/PTR đạt 18:44 (B2) |
 
 ---
@@ -1156,7 +1156,7 @@ Thu hồi chứng chỉ trên CA (`certutil -revoke <serial> 4`) chỉ khi cần
 
 **Thứ tự:** B3 → B4a → B4b → B4c (→ B4d chỉ khi B4c báo lỗi chứng chỉ) → B5a → B5b → B5c. Bước nào không đạt thì dừng, báo lại, không sang bước sau.
 
-**Tên đề xuất** (Đăng đổi được; đổi thì thay ở mọi chỗ trong khối trước khi chạy): SQL login `svc_wfm_hds_ro`; user AD `svc_wfm_sup`.
+**Tên:** SQL login `wfmuser2` (Đăng chốt 08/12: "tạo user mới đi: đặt wfmuser2 cho tiện"; login `wfmuser` có sẵn trên HDS UAT, không đụng); user AD `svc_wfm_sup` (đề xuất, Đăng đổi được).
 
 #### B3. Tạo tenant (Đăng, trình duyệt) [TL §14]
 1. Mở `https://uat-wfm.pcce3uat.com/root/login`, đăng nhập `root@wfm.local`. Nếu chưa đổi mật khẩu root ở A5 thì đổi ngay [TL L526].
@@ -1188,30 +1188,32 @@ SELECT name, type_desc, is_disabled FROM sys.server_principals WHERE name LIKE '
 **Mong đợi:**
 - `win_only = 0`, tức SQL Server cho đăng nhập bằng SQL login. Ra `1` thì **dừng**: muốn bật chế độ hỗn hợp phải restart SQL Server, việc đó là change riêng, hỏi team PCCE trước.
 - Đúng 1 database `pcce_hds`, `ONLINE` (ảnh SSMS Đăng gửi 08/12: SQL Server 15.0.2000.5, có `pcceInventory`, `pcce_awdb`, `pcce_hds`).
-- Chưa có login nào tên chứa `wfm`.
+- Chỉ có login `wfmuser` (có sẵn từ trước, kiểm 08/12; không đụng), chưa có `wfmuser2`.
 - `Certificate` rỗng nghĩa là SQL Server dùng chứng chỉ tự sinh, khi đó B4c gần như chắc báo lỗi chứng chỉ (dự kiến phải sang B4d) [SL]. Có thumbprint thì ghi lại để xem CA nào cấp.
 
 Thực hiện (SSMS). Đăng gõ mật khẩu ngay trong cửa sổ truy vấn. Không lưu file `.sql`, đóng cửa sổ không lưu.
 ```sql
 USE [master];
-CREATE LOGIN [svc_wfm_hds_ro] WITH PASSWORD = N'<Dang go>', DEFAULT_DATABASE = [pcce_hds], CHECK_POLICY = ON, CHECK_EXPIRATION = OFF;
+CREATE LOGIN [wfmuser2] WITH PASSWORD = N'<Dang go>', DEFAULT_DATABASE = [pcce_hds], CHECK_POLICY = ON, CHECK_EXPIRATION = OFF;
 USE [pcce_hds];
-CREATE USER [svc_wfm_hds_ro] FOR LOGIN [svc_wfm_hds_ro];
-ALTER ROLE [db_datareader] ADD MEMBER [svc_wfm_hds_ro];
+CREATE USER [wfmuser2] FOR LOGIN [wfmuser2];
+ALTER ROLE [db_datareader] ADD MEMBER [wfmuser2];
 ```
 Verify (SSMS, chỉ đọc):
 ```sql
 USE [pcce_hds];
-SELECT dp.name AS member, r.name AS role_name FROM sys.database_role_members m JOIN sys.database_principals r ON r.principal_id = m.role_principal_id JOIN sys.database_principals dp ON dp.principal_id = m.member_principal_id WHERE dp.name = 'svc_wfm_hds_ro';
-EXECUTE AS LOGIN = 'svc_wfm_hds_ro';
-SELECT HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'INSERT') AS can_insert, HAS_PERMS_BY_NAME('master', 'DATABASE', 'CONNECT') AS master_connect;
-SELECT AgentTeamID, EnterpriseName FROM dbo.t_Agent_Team ORDER BY AgentTeamID;
+SELECT dp.name AS member, r.name AS role_name FROM sys.database_role_members m JOIN sys.database_principals r ON r.principal_id = m.role_principal_id JOIN sys.database_principals dp ON dp.principal_id = m.member_principal_id WHERE dp.name = 'wfmuser2';
+EXECUTE AS LOGIN = 'wfmuser2';
+SELECT HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'INSERT') AS can_insert;
+SELECT TOP 1 1 AS can_read FROM dbo.t_Termination_Call_Detail;
 REVERT;
+SELECT AgentTeamID, EnterpriseName FROM pcce_awdb.dbo.t_Agent_Team WHERE EnterpriseName LIKE 'VTB%' ORDER BY AgentTeamID;
 ```
 **Mong đợi:**
-- Chỉ 1 dòng: `svc_wfm_hds_ro`, `db_datareader`.
+- Chỉ 1 dòng: `wfmuser2`, `db_datareader`.
 - `can_insert = 0`.
-- Đọc được danh sách team. Đây là bảng cấu hình, không phải dữ liệu khách hàng; Đăng chọn team cần theo dõi cho B5a và ghi lại `AgentTeamID`. Bảng không có trong HDS thì bỏ dòng này, lấy ID team ở B5a [KTC].
+- `can_read = 1` (hoặc không báo lỗi quyền): login đọc được bảng cuộc gọi của HDS.
+- Dòng cuối chạy bằng quyền admin, sau `REVERT`: danh sách team VTB trong `pcce_awdb` (kiểm 08/12: bảng team trong `pcce_hds` không ra team VTB nào). Đây là bảng cấu hình, không phải dữ liệu khách hàng; Đăng chọn team cần theo dõi cho B5a và ghi lại `AgentTeamID`.
 
 **Lưu ý:**
 - Quyền `db_datareader` cho đọc mọi bảng của database HDS, không cho ghi. Tài liệu không nêu WFM đọc những bảng nào, nên chưa thu hẹp hơn được; muốn thu hẹp thì hỏi dev danh sách bảng (Việc còn mở).
@@ -1219,8 +1221,8 @@ REVERT;
 
 **Rollback B4a:**
 ```sql
-USE [pcce_hds]; DROP USER [svc_wfm_hds_ro];
-USE [master]; DROP LOGIN [svc_wfm_hds_ro];
+USE [pcce_hds]; DROP USER [wfmuser2];
+USE [master]; DROP LOGIN [wfmuser2];
 ```
 
 #### B4b. Bật cờ quét HDS (VM, khối `B4b`)
@@ -1254,7 +1256,7 @@ cd /opt/wfm && sed -i 's/^Integration__Scan__Enabled=true$/Integration__Scan__En
 
 #### B4c. Khai HDS trên giao diện (Đăng) [TL §15.2]
 1. Đăng nhập tenant, vào **Cài đặt › Tích hợp và hệ thống › Kết nối tổng đài › PCCE › Kết nối**.
-2. Máy chủ `uat-awds.pcce3uat.com`, cổng `1433`, tên CSDL `pcce_hds`, tài khoản `svc_wfm_hds_ro`; Đăng gõ mật khẩu.
+2. Máy chủ `uat-awds.pcce3uat.com`, cổng `1433`, tên CSDL `pcce_hds`, tài khoản `wfmuser2`; Đăng gõ mật khẩu.
 3. Bấm nút kiểm kết nối.
 4. Đạt thì bật quét. Lượt quét đầu chạy ngoài giờ test của team PCCE.
 
@@ -1399,8 +1401,9 @@ docker compose logs api 2>&1 | grep -c access_token
 - [ ] **Ưu tiên: thu hồi chứng chỉ template User cấp nhầm ở B1b lần 1** (06/12 17:15, serial `530000002AAF70FC77533C93EB00010000002A`, `UPN:Administrator@pcce3uat.com`, EKU Client Authentication). Khoá riêng của nó là `wfm.key` trên `uat-wfm`, cũng là khoá HAProxy dùng: ai đọc được khoá này (root trên VM, bản sao lưu `/data/backup/wfm`, `opt-wfm.tgz`) có thể đăng nhập domain UAT bằng chứng chỉ với quyền Administrator, nếu domain cho phép đăng nhập bằng chứng chỉ (PKINIT) [SL]. Thu hồi trên CA (`certutil -revoke 530000002AAF70FC77533C93EB00010000002A 4` rồi `certutil -crl`) qua change riêng trên `uat-ad`, không thuộc CR này. Đăng quyết định 06/12 ~18:02: **để thu hồi sau**.
 - [ ] Trước pha B: CA còn chứng chỉ cũ `FB124797…7591` (hạn 13/12/2027), còn P4b chỉ đưa CA mới vào container `api`. Đích nào ở pha B dùng chứng chỉ do CA cũ cấp thì container sẽ không tin. Kiểm chuỗi chứng chỉ của từng đích (HDS .53, Finesse) trước pha B. **08/12:** Finesse đạt (P4b: 8445 gửi CA mới, 5223 `Verify return code: 0`). HDS: xem phần kiểm trước của B4a và kết quả B4c.
 - [ ] Nếu phải chạy B4d: cấp cho SQL Server của HDS UAT chứng chỉ do CA UAT cấp (change riêng với team PCCE, cần restart SQL Server), rồi bỏ `Integration__Sources__TrustServerCertificate=true`.
-- [ ] Hỏi dev danh sách bảng HDS mà WFM đọc, để thu hẹp quyền của `svc_wfm_hds_ro` (hiện là `db_datareader` cả database).
-- [ ] Báo anh Phong / team PCCE: trên PCCE UAT có thêm SQL login `svc_wfm_hds_ro` và supervisor `svc_wfm_sup` cho WFM (sau B4a, B5a).
+- [ ] Hỏi dev danh sách bảng HDS mà WFM đọc, để thu hẹp quyền của `wfmuser2` (hiện là `db_datareader` cả database).
+- [ ] Login `wfmuser` có sẵn trên HDS UAT (thấy 08/12): chưa rõ ai tạo, quyền gì, còn dùng không. Hỏi team PCCE/dev; không đụng trong CR này.
+- [ ] Báo anh Phong / team PCCE: trên PCCE UAT có thêm SQL login `wfmuser2` và supervisor `svc_wfm_sup` cho WFM (sau B4a, B5a).
 - [x] Đăng duyệt pha A ("DUYỆT CR-WFM-APP-A"), 05/12 ~10:33.
 - [x] Đăng duyệt rev 3.1 (sửa template A1), 05/12 ~11:20, bằng câu "DUYỆT" (xem Phê duyệt).
 - [x] Đăng duyệt rev 3.2 (thêm A5a): "DUYỆT CR-WFM-APP-A rev 3.2", 05/12 ~12:10.
@@ -1497,7 +1500,7 @@ docker compose logs api 2>&1 | grep -c access_token
   - 05/12 ~14:27: Đăng gõ "DUYỆT CR-WFM-APP-B" ngay sau khi pha A xong. **Chưa áp dụng, chưa chạy gì:** pha B mới có bảng B1–B6, chưa có khối lệnh chính xác, rollback và verify cho từng bước; và CR tự ghi G0, G4 chặn pha B, G6 chặn B1, cả 3 gate còn mở (#115, #118, #119, #141, #142). Khi đủ gate (hoặc Đăng tách phần chạy được trước) thì trình pha B đầy đủ và xin duyệt lại bằng cùng mã.
   - 05/12 ~14:30: Đăng gõ "DUYỆT CR-WFM-APP-B1-B2" **trước khi** B1–B2 được viết ra. Ghi nhận là Đăng chọn tách B1–B2; **không** tính là duyệt nội dung. Rev 3.3 viết B1–B2, trình 05/12 ~14:40, chờ Đăng gõ lại "DUYỆT CR-WFM-APP-B1-B2".
     - **Đã duyệt: 2026-12-06 ~16:57 (UTC+7).** Đăng gõ "DUYỆT CR-WFM-APP-B1-B2" trong chat, sau khi nội dung rev 3.3 đã được trình. Chỉ áp dụng cho B2, B1a, B1b, B1c và rollback đã viết; B3–B6 chưa duyệt. Vì cách ngày trình gần 1 ngày, trước mỗi bước vẫn chạy phần kiểm trước (chỉ đọc) như đã viết.
-  - **Pha B3–B5 (rev 3.4):** trình 08/12. Chờ Đăng gõ "DUYỆT CR-WFM-APP-B3-B5". Áp dụng cho B3, B4a–B4d (B4d có điều kiện), B5a–B5c và rollback đã viết. B6 không thuộc.
+  - **Pha B3–B5 (rev 3.4):** trình 08/12. **Đã duyệt: 2026-12-08 ~11:25 (UTC+7).** Đăng gõ "DUYỆT CR-WFM-APP-B3-B5" trong chat, sau khi rev 3.4 (kèm sửa B5a theo cceadmin và đổi tên login thành `wfmuser2`) đã được trình. Áp dụng cho B3, B4a–B4d (B4d có điều kiện), B5a–B5c và rollback đã viết. B6 không thuộc.
 
 ## Kết quả thực tế
 | Bước | Thời gian | Kết quả | Đạt? |
@@ -1545,4 +1548,5 @@ docker compose logs api 2>&1 | grep -c access_token
 | B1c (kiểm từ máy trạm) | 06/12 ~18:03 | Claude, chỉ đọc. `openssl s_client -showcerts` tới 172.31.245.120:443 (SNI `uat-wfm.pcce3uat.com`): proxy gửi 2 chứng chỉ, lá SHA-256 `F0:9F:DB:E7…94:0B` (đúng `certnew (2).cer`), CA SHA-1 `34:69:BB:A7…D5:6A` (đúng thumbprint CA gốc trên `uat-ad`); `openssl verify` lá với CA: OK.<br>• `curl --cacert` CA UAT + `--resolve` (chưa có DNS): `/health/live`, `/health/ready`, `/root/login` đều `200`, không cần `-k`. Không có header HSTS (đúng, chưa bật).<br>• curl của Git Bash dùng Schannel báo `revocation status is unknown` nếu không có `--ssl-no-revoke`: chứng chỉ chỉ có CDP và AIA dạng `ldap:///` (CA doanh nghiệp), máy ngoài domain hoặc container không kiểm thu hồi được. Trình duyệt thường không chặn vì việc này; ứng dụng kiểm thu hồi chặt (.NET, Java) thì có thể [KTC]. | **Đạt.** G6 phần chứng chỉ xong |
 | B2 (kiểm sau, máy trạm) | 06/12 18:02 | Đăng báo đã gõ B2 trên console. Claude hỏi DNS 172.31.245.20 bằng `Resolve-DnsName -TcpOnly` và `nslookup -vc`: `uat-wfm.pcce3uat.com` và PTR .120 vẫn `Non-existent domain`; `uat-ad.pcce3uat.com` vẫn ra .20. Claude không thấy màn hình console (cửa sổ VMware không ở trước). | **Chưa đạt**, chờ Đăng xem kết quả lệnh trên console |
 | B2 (Đăng gõ lại, kiểm sau từ máy trạm) | 06/12 trước 18:44 (Đăng gõ), 18:44:17 (kiểm) | Đăng gõ lại B2 trên console `uat-ad`. Claude, chỉ đọc, hỏi DNS 172.31.245.20 qua TCP (`nslookup -vc`, `Resolve-DnsName -TcpOnly`):<br>• `uat-wfm.pcce3uat.com` A `172.31.245.120`, TTL 3600.<br>• `120.245.31.172.in-addr.arpa` PTR `uat-wfm.pcce3uat.com`, TTL 3600.<br>• Claude không thấy kết quả lần gõ trước trên console (vì sao lần đầu chưa có bản ghi: chưa rõ). | **Đạt.** G6 đóng |
-| B4a, B5a kiểm trước (Đăng chạy, chỉ đọc) | 08/12 trước 10:55 | Đăng chạy trên `uat-awds` (RDP, SSMS và PowerShell Admin), gửi ảnh:<br>• `win_only = 0`: SQL Server cho đăng nhập bằng SQL login.<br>• `pcce_hds` `ONLINE`.<br>• **Đã có SQL login `wfmuser`** (`SQL_LOGIN`, `is_disabled = 0`). CR mong đợi chưa có login nào tên chứa `wfm`: chưa rõ ai tạo, quyền gì.<br>• `pcce_hds.dbo.t_Agent_Team` với `EnterpriseName LIKE 'VTB%'`: 0 dòng (bảng rỗng ở HDS hoặc tên team khác dạng): chưa có ID team.<br>• Registry `SuperSocketNetLib`: chỉ hiện cột `PSPath` (`MSSQL15.MSSQLSERVER`), cột `Certificate`, `ForceEncryption` bị cắt do bảng quá rộng: chưa biết.<br>• `adsisearcher` `vtb.sup01`: có user AD `CN=VTB SUP01,OU=PCCE_User,DC=pcce3uat,DC=com`, tức supervisor có sẵn **có** user AD; giả định "không cần user AD" ở B5a không đúng, giữ bước 1, OU `PCCE_User`. | **Dừng trước B4a:** chờ Đăng quyết dùng lại `wfmuser` hay tạo login mới; kiểm thêm (chỉ đọc) |
+| B4a, B5a kiểm trước (Đăng chạy, chỉ đọc) | 08/12 trước 10:55 | Đăng chạy trên `uat-awds` (RDP, SSMS và PowerShell Admin), gửi ảnh:<br>• `win_only = 0`: SQL Server cho đăng nhập bằng SQL login.<br>• `pcce_hds` `ONLINE`.<br>• **Đã có SQL login `wfmuser`** (`SQL_LOGIN`, `is_disabled = 0`). CR mong đợi chưa có login nào tên chứa `wfm`: chưa rõ ai tạo, quyền gì.<br>• `pcce_hds.dbo.t_Agent_Team` với `EnterpriseName LIKE 'VTB%'`: 0 dòng (bảng rỗng ở HDS hoặc tên team khác dạng): chưa có ID team.<br>• Registry `SuperSocketNetLib`: chỉ hiện cột `PSPath` (`MSSQL15.MSSQLSERVER`), cột `Certificate`, `ForceEncryption` bị cắt do bảng quá rộng: chưa biết.<br>• `adsisearcher` `vtb.sup01`: có user AD `CN=VTB SUP01,OU=PCCE_User,DC=pcce3uat,DC=com`, tức supervisor có sẵn **có** user AD; giả định "không cần user AD" ở B5a không đúng, giữ bước 1, OU `PCCE_User`. | **Dừng trước B4a:** chờ Đăng quyết dùng lại `wfmuser` hay tạo login mới; kiểm thêm (chỉ đọc). **08/12 Đăng chốt: tạo login mới `wfmuser2`**, không đụng `wfmuser` |
+| B4a (Đăng làm, kèm verify) | 08/12, ảnh gửi cùng tin nhắn duyệt (~11:25) | Đăng tạo login `wfmuser2` trong SSMS trên `uat-awds`, rồi chạy khối Verify của B4a và lệnh registry, gửi ảnh:<br>• `wfmuser2` thuộc `db_datareader` trong `pcce_hds` (1 dòng).<br>• `EXECUTE AS LOGIN = 'wfmuser2'`: `can_insert = 0`, `can_read = 1` (đọc được `t_Termination_Call_Detail`).<br>• Team VTB trong `pcce_awdb`: `5000` `VTB_UAT`, `5001` `VTB_UAT02`, `5005` `VTB_UAT03`.<br>• Registry `MSSQL15.MSSQLSERVER\...\SuperSocketNetLib`: `Certificate` rỗng, `ForceEncryption = 0`. SQL Server dùng chứng chỉ tự sinh, nên B4c nhiều khả năng báo lỗi chứng chỉ (dự kiến phải chạy B4d) [SL].<br>• Ảnh tới cùng tin nhắn duyệt: Claude không thấy giờ Đăng tạo login so với lúc gõ duyệt. Mật khẩu Đăng giữ, không qua Claude.<br>• Ghi nhận thêm (không thuộc CR): trên `uat-awds` đang mở UltraViewer, 2 client, đang xem máy `PANIND-HANGNTT`. | **Đạt** |
