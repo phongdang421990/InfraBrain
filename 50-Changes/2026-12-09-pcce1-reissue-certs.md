@@ -62,6 +62,12 @@ Các lần trước cert được xin qua web enrollment (Requester `NT AUTHORIT
 | G6 | **Máy agent đã có cert CA `pccebasebs-PCCE-AD-CA` (bản 2036) trong Trusted Root** (chỉ chặn với Finesse và CUIC). IT từng ngân hàng tự nạp; BaseBS gửi file CA (Đăng quyết định 09/12 17:34), chờ từng khách xác nhận | Kiểm 1–2 máy agent mỗi khách: `certmgr.msc` thấy `pccebasebs-PCCE-AD-CA` hạn 2036. Hiện máy agent chỉ ghim một cert leaf (thumbprint 408f101b…, ảnh 09/12 17:11), nên đổi cert khi chưa nạp CA thì agent sẽ bị cảnh báo chứng chỉ |
 | G5 | Đã lưu cert đang dùng | Tải `.pem` hiện tại trong OS Admin > Certificate Management (để đối chiếu) |
 
+## Kế hoạch tối 2026-12-09 (Đăng, 17:37)
+- Làm finesse02 rồi finesse01 ngay tối 09/12. Email gửi IT ngân hàng sáng 10/12, tức **làm khi G6 chưa đạt**. Cần Đăng duyệt bỏ qua G6.
+- Hệ quả: từ lúc đổi cert tới khi IT ngân hàng nạp CA, trình duyệt máy agent báo cảnh báo chứng chỉ ở finesse01/02. Agent phải bấm chấp nhận ở **8445 và 7443**, nếu không desktop báo lỗi kết nối notification. Báo team trực và đầu mối khách trước ca sáng 10/12.
+- Restart Finesse Tomcat trên finesse02 trong đợt này thay luôn cho [[2026-12-09-restart-finesse-tomcat-finesse02]].
+- Phương án lùi cuối cùng nếu cert mới lỗi: `set cert regen tomcat` (về cert tự ký) rồi restart. Không quay lại được cert cũ, vì key cũ đã bị thay khi sinh CSR và upload cert mới; cert cũ cũng hết hạn 20/12.
+
 ## Các bước cho một node Finesse (finesse02 trước, rồi finesse01)
 OS Admin: `https://<node>.pccebasebs.com:8443/cmplatform`.
 | # | Việc | Verify | Rollback |
