@@ -104,3 +104,4 @@ Xác định máy và dịch vụ trước (IIS? ứng dụng Java?), rồi bổ
 ## Kết quả thực tế
 | Node | Ngày làm | Cert mới (serial, NotAfter) | Verify | Ghi chú |
 |---|---|---|---|---|
+| finesse02 | 2026-12-09 22:06–22:11 | B: CSR (RSA 2048, SHA256, SAN finesse02 + pccebasebs.com, EKU server+client) → Request **75**, `20 -- Issued`, serial `290000004bc25e375fe7611b0b00020000004b`, NotBefore 2026-12-09 21:58, **NotAfter 2031-12-09 22:08**, SAN đúng, có Server Authentication | B đạt | PCCE-AD = 10.138.139.53 (RDP). Chờ C–E |
