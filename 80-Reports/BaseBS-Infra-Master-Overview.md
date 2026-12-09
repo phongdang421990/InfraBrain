@@ -284,7 +284,7 @@ flowchart TB
 - 4 host AppSvr dùng HBA Emulex (LPe12000 8G trên .122, LPe32000/36000 trên các host khác). 4 host CCX **không có FC**.
 
 **Dịch vụ / VM chính**
-- **Connect247**: LB `cn247-lb01` 10.169.90.56, VIP .58 (Nginx/HAProxy/Keepalived). Upstream CTI 10.169.184.91/.92 (port 8300–8302). App 10.169.184.51/.55, DB 10.169.184.52 và 10.169.188.51, file server .184.57.
+- **Connect247**: LB `cn247-lb01` 10.169.90.56, VIP .58 (Nginx/HAProxy/Keepalived). Upstream CTI 10.169.182.91/.92 (sửa 09/12, Live CLI FG policy 470) (port 8300–8302). App 10.169.184.51/.55, DB 10.169.184.52 và 10.169.188.51, file server .184.57.
 - **VietBank**: LCM 185.51–.53, uCRM 187.51/.52, DB 188.62–.64.
 - **LCM**: Daikin 182.78/79; Vietcredit 183.35.
 - **Nền tảng**: PRTG 10.169.120.52 (NAT public :9443), syslog FG 10.169.120.51:30000, backup share 10.169.120.6. VJA proxy 10.169.90.60 (VIP .11.103 → public 221.132.28.187:443).
@@ -667,7 +667,7 @@ Bảng đầy đủ (IP quản trị, BMC, VLAN, public NAT) nằm ở [[BaseBS-
 | VDC outbound | VM → GW .1 trên FG (SVI) → FG wan1 10.169.10.110 → RNET-01 inside .10.99 → NAT 221.132.28.186 → .185 [2N] | 2, 3 (theo config), 4 (CLI) | Session thực, policy cụ thể; default route "FPT Gateway" .10.100 được ưu tiên hơn nhưng chưa biết thiết bị |
 | VDC inbound | 221.132.28.187:443 → RNET-01 NAT → 10.169.11.103 (loopback FG) → VIP → 10.169.90.60; .188:9443 → PRTG; .186:10443 → SSL-VPN FG | 3, 4 | Policy tương ứng; chuỗi NAT 2 tầng |
 | VDC ↔ khách MPLS | Khách → carrier → RNET-02 subif → VLAN30 → FG RNET-NAT .30.123 → VLAN dịch vụ [2N] | 2, 3, 4 | Map từng khách → VM |
-| Connect247 VDC | Public → LB 10.169.90.56 / VIP .58 → CTI 10.169.184.91 / .92 → DB VLAN188 [2N CLI] | — | Peer keepalived, DB replica |
+| Connect247 VDC | Public → LB 10.169.90.56 / VIP .58 → CTI 10.169.182.91 / .92 (sửa 09/12) → DB VLAN188 [2N CLI] | — | Peer keepalived, DB replica |
 | SMB portal | 103.39.93.199 → RNET-01 loopback 10.189.11.106 → FG → 10.189.184.50 (reverse proxy) → IC / UCRM / C247 / LCM / SSO theo path [2N] x18 Domain + ProxyMapping | 3 (mapping cũ 2022) | Config hiện tại RNET / FG |
 | DC ↔ DC quản trị | IPsec RNET-01 VDC ↔ FSG2 / FHN1 / FHN2 / FSG1.PA / CLD; REE / HN office; FSG01 BE route tới PRTG VDC 10.169.120.52 | 4 (tunnel up trong snapshot) | Selector, routing |
 | Voice | PSTN / SIP trunk (FPT iVoice, VNPT, Viettel, CMC, Digitel) → VoiceGW (ISR4331 / C3900 / C8300 / Avaya G450) → CUCM / CCX / PCCE → CTI → CRM / Recording (Calabrio) [1N] | — | Dial plan, SIP peer |

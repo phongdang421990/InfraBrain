@@ -61,7 +61,7 @@ Site duy nhất có **review live** (CLI / config / vCenter 18–21/11/2026). B�
 ## Khách hàng / dịch vụ
 - [[VietBank]] (+ "BVbank"), [[Eximbank]], [[VietJet]] (proxy 10.169.90.60).
 - Sony / Hoa Sao, CFC, GHN, Kerry, LaviFood, JioHealth, Savills, Daikin, Vietcredit, Amway, REE (VPN văn phòng).
-- Connect247: LB cn247-lb01 10.169.90.56, VIP .58 → CTI 10.169.184.91 / .92.
+- Connect247: LB cn247-lb01 10.169.90.56 (+ .57), VIP .58 → CTI **10.169.182.91 / .92** (object FG `Ibox_App01/02`, VLAN A.CCX), TCP 8300–8302. [Live CLI 09/12: policy 470 "Proxy to CTI-App"; FG không có object nào cho 10.169.184.91/.92 → ghi chú cũ "184" là sai.]
 - PRTG 10.169.120.52; syslog .120.51.
 - Backup: 10.169.120.6 hoặc .9 (K31).
 - Nguồn: [2N] x06 + x08 + x18.
