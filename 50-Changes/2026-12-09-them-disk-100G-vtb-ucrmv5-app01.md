@@ -1,6 +1,6 @@
 ---
 type: change
-status: approved   # bước 1, Đăng duyệt 2026-12-09 10:12
+status: approved   # bước 0–1 xong 2026-12-09 10:16; bước 2 đạt; bước 3 anh Phong tự làm
 risk: Thấp
 window: "Giờ hành chính, không cần tắt VM"
 systems: [VTB_uCRMv5_App01 172.31.185.80]
@@ -8,7 +8,7 @@ customer: "[[VietinBank]]"
 updated: 2026-12-09
 tags: [change, ucrm-v5, vm, disk, storage, fhn01]
 ---
-# CR-UCRMV5-DISK: thêm disk 100 GB cho VTB_uCRMv5_App01
+# CR-UCRMV5-DISK: thêm disk 150 GB cho VTB_uCRMv5_App01
 
 Liên quan: [[VietinBank]] · [[FHN01]] · [[2026-12-04-xoa-thu-muc-A-CCX02-Cust_SAN.BK]]
 
@@ -39,14 +39,15 @@ Anh Phong (Phong Tran Hong) nhắn Đăng 2026-12-09 09:45: thêm 1 disk 100G tr
 ## Điều kiện tiên quyết
 - [x] Đúng máy VTB 172.31.185.80 (Đăng xác nhận 10:11).
 - [ ] Trước bước 3: anh Phong chốt mount point (CR ghi tạm `/data`).
-- [ ] Ngay trước bước 1: VM vẫn 1 disk, không snapshot, `Cust_SAN.BK` còn trên 5 TB.
+- [x] Ngay trước bước 0–1: VM vẫn 1 disk, không snapshot cũ, `Cust_SAN.BK` còn trên 5 TB.
 
 ## Các bước thực hiện
 | # | Lệnh | Verify (kết quả mong đợi) | Rollback |
 |---|---|---|---|
-| 1 | vSphere Client: VM → Edit Settings → Add New Device → Hard Disk. Size 100 GB, Location `Cust_SAN.BK`, Thin Provision, SCSI controller 0 → OK | Task Reconfigure virtual machine Completed; Summary có Hard disk 2, 100 GB, `Cust_SAN.BK` | Nếu đã làm bước 3: rollback bước 3 trước. Sau đó Edit Settings → xóa Hard disk 2 (kèm file; mất dữ liệu trên disk 2) |
-| 2 | Trong VM (root): khối A | Có đúng 1 disk mới 100G, không partition, không filesystem; `/data` chưa tồn tại hoặc rỗng | Chỉ đọc, trừ lệnh rescan SCSI |
-| 3 | Trong VM (root): khối B, chỉ chạy khi khối A xác nhận disk mới là `/dev/sdb` | `df -h /data` khoảng 100G; `mount -a` không lỗi | `umount /data`; xóa dòng `/data` trong `/etc/fstab`; `vgremove vg_data` (mất dữ liệu trên disk 2) |
+| 0 | (Đăng yêu cầu thêm 10:13) vSphere Client: VM → Snapshots → Take Snapshot, tên `pre-add-disk-100G-20261209`, không memory, không quiesce | Task Create virtual machine snapshot Completed; Manage Snapshots có đúng 1 snapshot | Xóa snapshot (cần Đăng duyệt riêng) |
+| 1 | vSphere Client: VM → Edit Settings → Add New Device → Hard Disk. Size 150 GB, Location `Cust_SAN.BK`, Thin Provision, SCSI controller 0 → OK | Task Reconfigure virtual machine Completed; Summary có Hard disk 2, 150 GB, `Cust_SAN.BK` | Nếu đã làm bước 3: rollback bước 3 trước. Sau đó Edit Settings → xóa Hard disk 2 (kèm file; mất dữ liệu trên disk 2) |
+| 2 | Trong VM (root): khối A | Có đúng 1 disk mới 150G, không partition, không filesystem; `/data` chưa tồn tại hoặc rỗng | Chỉ đọc, trừ lệnh rescan SCSI |
+| 3 | Trong VM (root): khối B, chỉ chạy khi khối A xác nhận disk mới là `/dev/sdb` | `df -h /data` khoảng 150G; `mount -a` không lỗi | `umount /data`; xóa dòng `/data` trong `/etc/fstab`; `vgremove vg_data` (mất dữ liệu trên disk 2) |
 
 Khối A:
 ```bash
@@ -55,27 +56,36 @@ lsblk -f; lsblk -d -o NAME,SIZE,TYPE
 wipefs /dev/sdb          # không in gì = disk trống
 ls -la /data; grep -n data /etc/fstab
 ```
-Khối B:
+Khối B (dán thẳng được; lệnh nào lỗi thì dừng ở đó):
 ```bash
-set -e
-cp -a /etc/fstab /etc/fstab.bak-20261209
-pvcreate /dev/sdb
-vgcreate vg_data /dev/sdb
-lvcreate -n lv_data -l 100%FREE vg_data
-mkfs.xfs /dev/vg_data/lv_data
-mkdir -p /data
-echo '/dev/mapper/vg_data-lv_data /data xfs defaults,nofail 0 0' >> /etc/fstab
-mount -a
-df -h /data
+MP=/data
+cp -a /etc/fstab /etc/fstab.bak-20261209 &&
+pvcreate /dev/sdb &&
+vgcreate vg_data /dev/sdb &&
+lvcreate -n lv_data -l 100%FREE vg_data &&
+mkfs.xfs /dev/vg_data/lv_data &&
+mkdir -p "$MP" &&
+echo "/dev/mapper/vg_data-lv_data $MP xfs defaults,nofail 0 0" >> /etc/fstab &&
+mount -a &&
+df -h "$MP"; tail -n 2 /etc/fstab; ls -ldZ "$MP"
 ```
-Dán khối B vào file rồi chạy `bash <file>`, không dán thẳng vào shell đang đăng nhập (`set -e` sẽ đóng phiên nếu có lỗi). Quyền thư mục cho user chạy ứng dụng: anh Phong / team App tự đặt.
+Quyền thư mục cho user chạy ứng dụng: anh Phong / team App tự đặt.
 
 ## Phê duyệt
 - Người duyệt: Đăng, gõ "DUYỆT CR-UCRMV5-DISK" (áp dụng cho bước 1; bước 2–3 do người có root trong VM chạy).
-- Thời điểm duyệt: 2026-12-09 10:12, Đăng gõ "DUYỆT CR-UCRMV5-DISK, Cust_SAN.BK"
+- Thời điểm duyệt: 2026-12-09 10:12, Đăng gõ "DUYỆT CR-UCRMV5-DISK, Cust_SAN.BK"; 10:13 Đăng thêm "snapshot trước nhe" (bước 0); 10:15 Đăng đổi dung lượng từ 100 GB thành 150 GB
 
 ## Kết quả thực tế
+| # | Thời gian | Kết quả | Nguồn |
+|---|---|---|---|
+| 0 | 2026-12-09 10:14:32–10:14:33 | Đạt. Snapshot `pre-add-disk-100G-20261209`, không memory, không quiesce | Recent Tasks: Create virtual machine snapshot, Completed |
+| 1 | 2026-12-09 10:16:06–10:16:08 | Đạt. Hard disk 2, 150 GB, Thin, `Cust_SAN.BK`, SCSI(0:1). VM vẫn Powered On | Recent Tasks: Reconfigure virtual machine, Completed; Summary của VM |
+| 2 | 2026-12-09 khoảng 10:16 | Đạt. `sdb` 150G, không partition, không filesystem, `wipefs` không in gì; `/data` chưa tồn tại, fstab chưa có dòng data | Output SSH Đăng gửi |
+| 3 | | Đăng chốt 10:19: anh Phong tự format và mount. Chưa có kết quả | Đăng |
+
+Lưu ý: revert về snapshot sẽ đưa VM về cấu hình chưa có Hard disk 2.
 
 ## Việc còn mở
-- Anh Phong chốt mount point.
+- Anh Phong format, mount `/dev/sdb` và báo lại mount point.
+- Xóa snapshot `pre-add-disk-100G-20261209` sau khi ứng dụng chạy ổn (cần Đăng duyệt). Snapshot nằm trên `Cust_SVR.01`, datastore đang Alert, nên không để lâu.
 - Nếu sau này dựng App02 (HA), hình ảnh trên disk riêng của App01 sẽ không có ở App02; cần team App chốt cách dùng chung.
