@@ -1,6 +1,6 @@
 ---
 type: change
-status: approved
+status: done
 risk: TB
 window: Đề xuất 2026-12-10, giờ hành chính (CA dừng khoảng 1 phút, không ảnh hưởng agent và cuộc gọi)
 systems: [PCCE-AD.pccebasebs.com (DC duy nhất + AD CS Stand-alone Root CA), CA pccebasebs-PCCE-AD-CA]
@@ -119,3 +119,16 @@ Phân phối CA cho máy agent là việc của IT phía khách hàng hoặc ng�
 | G3 | 2026-12-09 17:11 | Đăng xác nhận đã chép `C:\CABackup\20261210` (đủ `DataBase`, `CertSvc-config`, `.p12`) về máy local của Đăng | Đạt |
 | 3 | 2026-12-09 17:09 | `C:\Windows\CAPolicy.inf` tạo xong, `Get-Content` đúng: `[Version]`, `Signature="$Windows NT$"`, `[certsrv_server]`, `RenewalValidityPeriod=Years`, `RenewalValidityPeriodUnits=10` (dòng trống bị mất khi dán vào console, không ảnh hưởng) | Đạt |
 | 4 | 2026-12-09 17:14 | `certutil -renewCert ReuseKeys` completed successfully, kèm thông báo "The CertSvc service may need to be restarted". `certsvc` RUNNING nhưng `-cainfo` vẫn báo `CA cert count: 2`: dịch vụ chưa nạp cert mới. Cần restart CertSvc (nằm trong phạm vi CR: CertSvc dừng khoảng 1 phút) | Chưa đạt, chờ restart |
+| 4–5 | 2026-12-09 17:15 | `Restart-Service certsvc` OK, RUNNING. `-cainfo`: `CA cert count: 3`; cert[2] Valid, version **V2.0**, verify status 0; CRL[0] Valid, CRL[1] và CRL[2] "No CRL for this Cert" (đúng kiểu dùng lại key) | **Đạt** |
+| 6–7 | 2026-12-09 17:16 | Cert CA mới: thumbprint **2CF9841198D00B8EBA6F3F82CEE79FD3F18F2CB2**, NotBefore 2016-12-20 10:36:03 (Windows giữ nguyên NotBefore gốc khi gia hạn root dùng lại key, giống bản D3BA…), **NotAfter 2036-12-09 17:14:22**. SKI cũ = SKI mới = `E4258F04B473AAB68E4C3232565F9896447D4B48`. CA Version V2.0. RSA 4096 / sha256RSA. Đã xuất `C:\Temp\pcce-ca-2036.cer`. `certutil -crl` OK: `pccebasebs-PCCE-AD-CA.crl` 17:16:44 (cùng tên cũ); có thêm `PCCE-AD.pccebasebs.com_pccebasebs-PCCE-AD-CA(2).crt` | **Đạt** |
+| 8 | 2026-12-09 17:17 | `-dspublish RootCA`: "Certificate added to DS store" (Certification Authorities), AIA "already in DS store". `-store` LDAP thấy 2 cert: D3BA… (NotAfter 2026-12-20 21:36) và **2CF9… (NotAfter 2036-12-09 17:14)**. Dòng "ERROR: missing key association property" là thông tin bình thường với store LDAP (không có private key đi kèm), không phải lỗi | **Đạt** |
+| 9 | 2026-12-09 17:17 | `C:\Temp\pccebasebs-PCCE-AD-CA-2036-b64.cer` tạo xong, dòng đầu `-----BEGIN CERTIFICATE-----` | **Đạt** |
+| 10 | 2026-12-09 17:17 | `certutil -verify -urlfetch`: "Cert is a CA certificate", "Leaf certificate revocation check passed", completed successfully, không có dòng ERROR | **Đạt** |
+
+**Đóng CR: 2026-12-09 17:17, đạt.** CA `pccebasebs-PCCE-AD-CA` có cert mới 2CF9841198D00B8EBA6F3F82CEE79FD3F18F2CB2, hạn 2036-12-09, cùng key và SKI với cert cũ.
+
+### Việc còn mở
+- Cấp lại cert cho 8 node trước 18/12: [[2026-12-09-pcce1-reissue-certs]]. Cert con cũ vẫn hết hạn 2026-12-20 21:36.
+- Phân phối cert CA 2036 tới máy agent (G6 của CR cấp lại cert), trước khi đổi cert Finesse.
+- Chuyển backup `C:\CABackup\20261210` từ máy local của Đăng sang nơi lưu có kiểm soát; mật khẩu file `.p12` để trong password manager. File zip backup đã từng được tải lên chat.
+- Giữ `C:\Windows\CAPolicy.inf` (lần gia hạn sau sẽ dùng lại).
