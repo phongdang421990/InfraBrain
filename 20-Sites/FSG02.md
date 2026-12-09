@@ -68,14 +68,14 @@ Cách kiểm: [[fortigate-sslvpn-cve-check]]. Chưa có output CLI nào cho FG c
 - FW / RNET có thể không HA.
 - LAB và Prod dùng chung tủ và edge.
 - LAB (02/12): vSphere 6.5 / 6.7 EOL; host standalone, không HA, chỉ datastore local; Datastore-241-NonRaid không RAID; Datastore-244.02 và 248-02 ≥ 95% (R-037).
-- LAB (03/12): Internet ra từ dải 172.23.90.0/24 chậm (khoảng 5 Mbps) và cắt kết nối khi tải file lớn, làm việc build / cài gói kéo dài ([[open-questions]] #110).
+- LAB (03/12): Internet ra từ dải 172.23.90.0/24 chậm (khoảng 5 Mbps) và cắt kết nối khi tải file lớn, làm việc build / cài gói kéo dài ([[open-questions]] #154).
 - Xem [[risk-register]].
 
 ## Cần xác minh
 - Số FG và RNET thực tế; IP mgmt của từng FG (K15).
 - ~~vCenter .110.10 có phải là vCenter không; host .23 / .24 (K14, K16).~~ **Đã giải 25/11:** .110.10 là vCenter; Cluster-01 chỉ có .21 / .22 / .25.
 - ~~SG03 đặt ở đâu.~~ Compute ở SG02 Cluster01 ([[FSG01]]); edge public vẫn cần xác minh.
-- LAB ra Internet qua thiết bị nào, và vì sao chậm / cắt kết nối ([[open-questions]] #76, #110).
+- LAB ra Internet qua thiết bị nào, và vì sao chậm / cắt kết nối ([[open-questions]] #76, #154).
 
 ## Live vSphere 2026-11-25
 Nguồn: [[2026-11-25-vsphere-health-FSG-FHN]] (vSphere Client UI, read-only).
@@ -110,6 +110,6 @@ Nguồn: [[2026-12-02-vsphere-LAB-aiqc-labtest]] (vSphere Client UI, read-only, 
   - `LAB_UCRM_DB01_172.23.90.110` (vm-3656, `lab-ucrm-db01`): 4 vCPU / 8 GB / 100 GB; mạng như App01. Snapshot `S0-rhel94-base-20261205`.
   - `LAB_UCRM_Stage_172.23.90.111` (vm-3657, `lab-ucrm-stage`): 2 vCPU / 4 GB / 60 GB; gateway 172.23.90.254, ra Internet được; dùng để đóng gói. Không có snapshot.
   - DNS `172.23.90.12`, search `labbasebs.com`. chronyd chưa bật, giờ VM lệch theo host .252 (#90).
-- **Internet từ dải 172.23.90.0/24 chậm (03/12):** lúc build AIQC trên .107, NuGet tải mỗi kết nối khoảng 300 KB/s, 2 kết nối cộng lại khoảng 5 Mbps (`ss -tni`). Các file lớn bị cắt giữa chừng ở khoảng 10–16 MB (`The response ended prematurely`), NuGet phải tự thử lại. `dotnet restore` mất 15,4 phút. Cùng gói 202 MB tải từ máy trạm của Đăng chỉ mất 6,4 s, nên CDN không lỗi; nghẽn nằm trên đường ra Internet của LAB. Chưa biết LAB ra Internet qua thiết bị nào ([[open-questions]] #76, #110).
+- **Internet từ dải 172.23.90.0/24 chậm (03/12):** lúc build AIQC trên .107, NuGet tải mỗi kết nối khoảng 300 KB/s, 2 kết nối cộng lại khoảng 5 Mbps (`ss -tni`). Các file lớn bị cắt giữa chừng ở khoảng 10–16 MB (`The response ended prematurely`), NuGet phải tự thử lại. `dotnet restore` mất 15,4 phút. Cùng gói 202 MB tải từ máy trạm của Đăng chỉ mất 6,4 s, nên CDN không lỗi; nghẽn nằm trên đường ra Internet của LAB. Chưa biết LAB ra Internet qua thiết bị nào ([[open-questions]] #76, #154).
 - **Giờ host:** VM clone từ host .252 boot với đồng hồ lệch (+1 giờ lần đầu, +112 s sau khi tắt/bật), nghi host .252 lệch giờ ([[open-questions]] #90).
 - **Mạng nội dải:** các VM cùng `Public_172.23.90.0` nói chuyện trực tiếp qua L2, không đi qua FortiGate; FortiGate chỉ lọc traffic ra khỏi dải, ví dụ từ VPN (kiểm 02/12).
