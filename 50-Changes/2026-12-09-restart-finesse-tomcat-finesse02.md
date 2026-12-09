@@ -33,7 +33,7 @@ Sự cố: [[2026-12-09-finesse02-PCCE1-gadget-failed-to-load]]. Site [[FSG01]],
 | G1 | Mở lại `https://finesse01.pccebasebs.com:8445/finesse/api/SystemInfo` | `IN_SERVICE` |
 | G2 | 1 agent đăng nhập finesse01 trên chính máy đang lỗi | Call Control hiện "Make a New Call", chuyển Ready được |
 | G3 | Supervisor chuyển agent đang dùng finesse02 sang finesse01 | Không còn ai đang có cuộc gọi trên finesse02 |
-| G4 | Báo khách dùng PCCE1 | Đăng xác nhận đã báo |
+| G4 | Báo khách dùng PCCE1 (team trên Finesse gồm VIKKI, VCCB, VRB, PhuLong, PLSL, YenGao, Novaland_Test_CRM; Đăng xác nhận team nào còn chạy) | Đăng xác nhận đã báo |
 | G5 | Trên finesse02: lấy bằng chứng (khối E), tối đa 5 phút | **Đạt**, Đăng gửi 09/12 08:36 (kết quả dưới khối E) |
 
 Khối E, chỉ đọc, chạy từng lệnh trên finesse02:

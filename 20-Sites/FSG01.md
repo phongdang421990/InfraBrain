@@ -117,3 +117,5 @@ Nguồn: log CLI Đăng gửi, chi tiết ở [[2026-12-09-finesse02-PCCE1-gadge
 - finesse01.pccebasebs.com 10.138.139.16 (primary), finesse02.pccebasebs.com 10.138.139.36 (secondary). Finesse 11.5.1.10000-66, mỗi VM 4 vCPU / 10 GB RAM / 146 GB.
 - CA nội bộ: `pccebasebs-PCCE-AD-CA` (máy PCCE-AD). Cert tomcat của 2 node hết hạn 2026-12-20 21:36:41 ([[risk-register]] R-047).
 - NTP cấu hình: finesse01 → 10.138.139.254 (không trả lời), finesse02 → finesse01 (R-048).
+- Team trên Finesse (ảnh cfadmin 2026-12-09, danh sách đang cuộn nên có thể còn thiếu): Novaland_Test_CRM 5009, PhuLong 5008, PLSL 5010, VCCB 5005, VIKKI 5021, VIKKI_Interrnal 5025, VIKKI_UAT 5024, VRB 5006, YenGao 5004. VIKKI_Interrnal không bật "Override System Default" nên dùng layout mặc định của hệ thống. Các team khác chưa kiểm.
+- Unified CCE Administration 11.5.1.0.0.1246; có department DAB và `DAB_Agent_Desk_Settings`.
