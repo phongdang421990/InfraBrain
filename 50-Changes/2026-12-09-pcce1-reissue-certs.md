@@ -1,6 +1,6 @@
 ---
 type: change
-status: draft
+status: approved
 risk: TB
 window: 11–17/12/2026, ngoài giờ cao điểm, từng node một
 systems: [finesse01 10.138.139.16, finesse02 10.138.139.36, cuic01 10.138.139.20, cuic02 10.138.139.40, 10.138.139.81 (chưa rõ máy), labyengaocrm (lab)]
@@ -98,8 +98,8 @@ Xác định máy và dịch vụ trước (IIS? ứng dụng Java?), rồi bổ
 
 ## Phê duyệt
 - Mỗi node một lần duyệt: **"DUYỆT CR-PCCE1-CERT-REISSUE finesse02"**, rồi **"… finesse01"**, v.v.
-- Gộp với [[2026-12-09-restart-finesse-tomcat-finesse02]]: có / không.
-- Thời điểm duyệt:
+- Gộp với [[2026-12-09-restart-finesse-tomcat-finesse02]]: **có** (restart Finesse Tomcat finesse02 trong đợt này).
+- Thời điểm duyệt: 2026-12-09 21:57. Đăng gõ "DUYỆT" ngay sau yêu cầu duyệt "CR-PCCE1-CERT-REISSUE finesse02, finesse01, bỏ qua G6". Hiểu là duyệt **finesse02 và finesse01**, **bỏ qua G6** (khớp quyết định 17:37: làm tối nay, sáng 10/12 gửi email cho IT ngân hàng). Không áp dụng cho cuic01, cuic02, .81, lab.
 
 ## Kết quả thực tế
 | Node | Ngày làm | Cert mới (serial, NotAfter) | Verify | Ghi chú |
