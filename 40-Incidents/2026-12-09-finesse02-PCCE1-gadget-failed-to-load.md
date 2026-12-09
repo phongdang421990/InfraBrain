@@ -79,5 +79,5 @@ Restart Cisco Finesse Tomcat hoặc sửa Desktop Layout: chỉ qua change-reque
 - Duyệt và thực hiện CR restart; tìm nguyên nhân gốc từ error log sau khi web lên lại.
 - REPL. QUEUE của finesse02: đo lại.
 - 10.138.139.254 là thiết bị gì, còn chạy NTP không; nguồn NTP thay thế.
-- Hạn của CA `pccebasebs-PCCE-AD-CA` và danh sách cert do CA này cấp.
+- Hạn của CA `pccebasebs-PCCE-AD-CA` và danh sách cert do CA này cấp. Đăng xác nhận 09/12 16:24: RootCA hết hạn 20/12. Kế hoạch: [[2026-12-09-pcce1-rootca-renew]], [[2026-12-09-pcce1-reissue-certs]].
 - Đổi mật khẩu bị gõ nhầm vào CLI.
