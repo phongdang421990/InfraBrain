@@ -1,7 +1,7 @@
 ---
 type: site
 status: unverified
-updated: 2026-12-03
+updated: 2026-12-09
 tags: [site, fpt, hcm, basebs]
 ---
 # FSG01 — FPT Tân Thuận DC4 (HCM)
@@ -111,3 +111,9 @@ Nguồn: [[2026-11-25-vsphere-health-FSG-FHN]] (vSphere Client UI, read-only).
 - **SG03 (10.148.x) chạy trên Cluster01 này** (AD / PKI SG03, PROD Cn247, CUCM, Expressway, Calabrio, Recording). Cùng cluster còn có chính VM vCenter (`Infra_VCSA`, đang ở .22), HDSS (HDS_*), BASE_Ketoan, Guacamole.
 - .22 reboot đêm 12/11 (uptime 13 ngày), vCenter SG02 bật lại khoảng 09:51 → xem [[2026-11-11-FPTDC-host186-LUN-loss]].
 - Datastore: Unity_DAE01_Backup02 25 TB (53%), Unity_DAE01_Backup03 17 TB (49%), cùng 3 local.
+
+## PCCE1 Finesse (CLI 2026-12-09)
+Nguồn: log CLI Đăng gửi, chi tiết ở [[2026-12-09-finesse02-PCCE1-gadget-failed-to-load]].
+- finesse01.pccebasebs.com 10.138.139.16 (primary), finesse02.pccebasebs.com 10.138.139.36 (secondary). Finesse 11.5.1.10000-66, mỗi VM 4 vCPU / 10 GB RAM / 146 GB.
+- CA nội bộ: `pccebasebs-PCCE-AD-CA` (máy PCCE-AD). Cert tomcat của 2 node hết hạn 2026-12-20 21:36:41 ([[risk-register]] R-047).
+- NTP cấu hình: finesse01 → 10.138.139.254 (không trả lời), finesse02 → finesse01 (R-048).

@@ -43,8 +43,21 @@ Restart Cisco Finesse Tomcat hoặc sửa Desktop Layout: chỉ qua change-reque
 - **finesse02, cert tomcat hết hạn 2026-12-20 21:36:41** (còn 11 ngày), do `pccebasebs-PCCE-AD-CA` cấp 22/02/2022. Thời hạn lẻ, có thể bị cắt theo hạn của chính CA [SL, cần xem cert CA].
 - Một mật khẩu bị gõ nhầm vào dấu nhắc CLI của finesse02 (không ghi lại ở đây). Cần đổi.
 
+### Vòng 2 (Đăng gửi 2026-12-09 08:26: CLI finesse02 và finesse01)
+- **finesse01:** `Primary Node =true`; Finesse Tomcat, Notification Service, DB đều STARTED.
+- **NTP lỗi từ gốc:** finesse01 lấy giờ từ 10.138.139.254 (`.INIT.`, stratum 16, reach 0, `unsynchronised`); finesse02 lấy giờ từ finesse01. Cả cụm Finesse không có nguồn giờ.
+- **Đồng hồ finesse02 chậm khoảng 3–9 phút** [SL từ giờ ghi file log so với giờ gửi tin; cần so trực tiếp].
+- **Mạng 02 → 01:** ping 4/4, khoảng 0,3 ms.
+- **DB replication:** cả 2 node `(2) Setup Completed`, 726/726 bảng (lần sync 2025-09-06). Nhưng **REPL. QUEUE của finesse02 = 1432**, bình thường là 0. Mới có 1 mẫu, chưa biết đang giảm hay kẹt.
+- **Cert finesse01 và finesse02 hết hạn cùng giây: 2026-12-20 21:36:41**, dù cấp khác ngày (05/01/2022 và 22/02/2022), cùng CA key. AD CS không cấp cert dài hơn cert của CA, nên gần như chắc cert CA này hết hạn đúng lúc đó [SL mạnh, cần xem cert CA].
+- **finesse02, Finesse Tomcat** chạy liên tục từ 2026-04-22 09:18 (231 ngày). Con số 17,3% CPU trong `show process` là trung bình cả đời tiến trình, không phải mức hiện tại.
+- **finesse02, log:** webservices vẫn ghi đều, dung lượng xoay file như mọi ngày. Error log ghi lần cuối 08:10:29 (giờ finesse02), chưa đọc nội dung.
+- Log CLI gốc có mật khẩu gõ nhầm và `trustStorePassword`: không đưa vào vault, không chuyển tiếp.
+
 ### Còn mở
-- SystemInfo của 2 node; cùng một agent thử trên cả 2 node.
-- finesse01: `utils ntp status`, `show cert own tomcat`; replication giữa 2 node.
-- Hạn của CA `pccebasebs-PCCE-AD-CA` và các cert khác do CA này cấp.
-- Triệu chứng người dùng thực sự báo là gì.
+- **Nguyên nhân gadget Call Control không tải trên finesse02: chưa có.** Cần SystemInfo 2 node, error log sáng 09/12, client log của agent lỗi.
+- REPL. QUEUE của finesse02: đo lại 2 lần cách nhau vài phút.
+- 10.138.139.254 là thiết bị gì, còn chạy NTP không; nguồn NTP thay thế cho finesse01.
+- Hạn của CA `pccebasebs-PCCE-AD-CA` và danh sách cert do CA này cấp.
+- Cùng một agent thử trên cả 2 node; triệu chứng người dùng thực sự báo.
+- Đổi mật khẩu bị gõ nhầm vào CLI.
