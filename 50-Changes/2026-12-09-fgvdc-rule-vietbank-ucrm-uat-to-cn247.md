@@ -96,6 +96,7 @@ Tắt: `diagnose debug flow trace stop` → `diagnose debug disable` → `diagno
 - 2026-12-09 11:34: G1 đạt (object .118 đã có, từ CR 1). G4 đạt (dùng chung bản backup của CR 1).
 - 2026-12-09 11:35: **B1 xong, verify đạt:** object .116 (uuid e756f704-…) và .117 (uuid e7587da4-…), cùng .118. **B2 xong, verify đạt: policy ID 366** (uuid ec4c7f04-…), đủ 10 dòng `set`. Còn bước 3 (debug flow, test từ .116/.117).
 - 2026-12-09 13:08: **QuangNM báo "Curl từ app về proxy bên mình ok"**, tức chiều uCRM UAT → cn247 10.169.90.58:443 đã thông đầu-cuối. Chưa có bằng chứng trên FG là gói khớp policy 366 (cần xem hit count hoặc log 366). Gần đạt; đóng CR khi có hit count.
+- 2026-12-09 14:23: Đăng gửi output curl từ `uat-ucrm-app-rhel9-58116-01` (.116): **Connected 10.169.90.58:443, TLS 1.2, `HTTP/1.1 200 OK`** (nginx/1.24.0, 06:07:10 GMT = 13:07:10 giờ VN). **Kết nối đạt với .116.** Cert cn247: CN=cn247.basebs.com, issuer `basebs-CA` (CA nội bộ), hạn 15/12/2027, **`EE certificate key too weak (66)`**: RHEL 9 (crypto policy DEFAULT) từ chối key < 2048 bit. Curl chỉ qua được nhờ `-k`. Còn: test từ .117, hit count policy 366. Rủi ro cert ghi R-050.
 
 ## Việc còn mở
 - Hosts hoặc DNS `cn247.basebs.com` trên .116/.117; chứng chỉ cn247 được app tin.
