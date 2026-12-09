@@ -1,6 +1,6 @@
 ---
 type: change
-status: draft   # chờ Đăng gõ "DUYỆT CR-UCRMV5-DISK"
+status: approved   # bước 1, Đăng duyệt 2026-12-09 10:12
 risk: Thấp
 window: "Giờ hành chính, không cần tắt VM"
 systems: [VTB_uCRMv5_App01 172.31.185.80]
@@ -12,13 +12,15 @@ tags: [change, ucrm-v5, vm, disk, storage, fhn01]
 
 Liên quan: [[VietinBank]] · [[FHN01]] · [[2026-12-04-xoa-thu-muc-A-CCX02-Cust_SAN.BK]]
 
+> **Mở lại 2026-12-09 10:11.** Đăng xác nhận đúng máy Duy Tân 172.31.185.80: SSH vào IP này ra hostname `ucrmv5-app01`, `df -h` khớp ảnh anh Phong gửi. CR cho máy Cloud PVB đã hủy ([[2026-12-09-them-disk-100G-ucrmv5-cloud-app-pvb]]).
+
 ## Mục tiêu và lý do
 Anh Phong (Phong Tran Hong) nhắn Đăng 2026-12-09 09:45: thêm 1 disk 100G trên uCRM v5 để lưu trữ hình ảnh. Output `df -h` gửi kèm là của máy `ucrmv5-app01`: `/` 56G, dùng 7,7G (14%).
 
 ## Hiện trạng (live 2026-12-09 khoảng 09:51–09:53, vSphere Client `vcsa.ccxbasebs.com`, chỉ đọc)
 - VM `VTB_uCRMv5_App01_172.31.185.80` (vm-1090), host 10.179.110.21, Powered On, DNS Name `ucrmv5-app01`, 8 vCPU / 8 GB.
 - 1 disk 60 GB Thin trên `Cust_SVR.01`, SCSI controller 0 LSI Logic Parallel. Không có snapshot (menu "Revert to Latest Snapshot" bị mờ).
-- **Giả định:** đây là máy anh Phong cần, vì hostname khớp. Chưa xem hostname của `PROD_uCRMv5_APP_10.199.185.90` (uCRM Cloud, PVB) để loại trừ trùng tên.
+- **Đã xác minh máy:** Đăng xác nhận 10:11 (ảnh SSH 172.31.185.80).
 
 | Datastore host .21 thấy | Dung lượng | Trống | % dùng | % dùng nếu disk đầy 100 GB |
 |---|---|---|---|---|
@@ -27,7 +29,7 @@ Anh Phong (Phong Tran Hong) nhắn Đăng 2026-12-09 09:45: thêm 1 disk 100G tr
 | Cust_SVR.01 (SAN, SAS) | 15 TB | 2,11 TB | khoảng 86%, đang Alert | khoảng 87% |
 | SvrApp.01-Local01 (local) | 439 GB | 433 GB | khoảng 1% | khoảng 24%; disk nằm trên 1 host |
 
-**Đề xuất: `Infra_SVR.01`, Thin.** Đây là datastore SAN duy nhất không Alert. Phần 1,1 TB dọn ngày 04/12 nằm ở `Cust_SAN.BK`, datastore này vẫn đang Alert.
+**Đăng chọn `Cust_SAN.BK`, Thin (10:12).** Đề xuất ban đầu: `Infra_SVR.01`. Đây là datastore SAN duy nhất không Alert. Phần 1,1 TB dọn ngày 04/12 nằm ở `Cust_SAN.BK`, datastore này vẫn đang Alert. Lưu ý: `Infra_SVR.01` vốn là datastore hạ tầng (ISO, template, VM infra), theo [[2026-12-03-resource-HN-DuyTan-PVB]].
 
 ## Phạm vi ảnh hưởng
 - Hệ thống: `VTB_uCRMv5_App01`. Không đụng disk 1.
@@ -35,13 +37,14 @@ Anh Phong (Phong Tran Hong) nhắn Đăng 2026-12-09 09:45: thêm 1 disk 100G tr
 - Thông báo cho: anh Phong.
 
 ## Điều kiện tiên quyết
-- [ ] Anh Phong xác nhận đúng máy VTB 172.31.185.80 và mount point (CR ghi tạm `/data`).
-- [ ] Ngay trước bước 1: VM vẫn 1 disk, không snapshot, `Infra_SVR.01` còn trên 1 TB.
+- [x] Đúng máy VTB 172.31.185.80 (Đăng xác nhận 10:11).
+- [ ] Trước bước 3: anh Phong chốt mount point (CR ghi tạm `/data`).
+- [ ] Ngay trước bước 1: VM vẫn 1 disk, không snapshot, `Cust_SAN.BK` còn trên 5 TB.
 
 ## Các bước thực hiện
 | # | Lệnh | Verify (kết quả mong đợi) | Rollback |
 |---|---|---|---|
-| 1 | vSphere Client: VM → Edit Settings → Add New Device → Hard Disk. Size 100 GB, Location `Infra_SVR.01`, Thin Provision, SCSI controller 0 → OK | Task Reconfigure virtual machine Completed; Summary có Hard disk 2, 100 GB, `Infra_SVR.01` | Nếu đã làm bước 3: rollback bước 3 trước. Sau đó Edit Settings → xóa Hard disk 2 (kèm file; mất dữ liệu trên disk 2) |
+| 1 | vSphere Client: VM → Edit Settings → Add New Device → Hard Disk. Size 100 GB, Location `Cust_SAN.BK`, Thin Provision, SCSI controller 0 → OK | Task Reconfigure virtual machine Completed; Summary có Hard disk 2, 100 GB, `Cust_SAN.BK` | Nếu đã làm bước 3: rollback bước 3 trước. Sau đó Edit Settings → xóa Hard disk 2 (kèm file; mất dữ liệu trên disk 2) |
 | 2 | Trong VM (root): khối A | Có đúng 1 disk mới 100G, không partition, không filesystem; `/data` chưa tồn tại hoặc rỗng | Chỉ đọc, trừ lệnh rescan SCSI |
 | 3 | Trong VM (root): khối B, chỉ chạy khi khối A xác nhận disk mới là `/dev/sdb` | `df -h /data` khoảng 100G; `mount -a` không lỗi | `umount /data`; xóa dòng `/data` trong `/etc/fstab`; `vgremove vg_data` (mất dữ liệu trên disk 2) |
 
@@ -69,10 +72,10 @@ Dán khối B vào file rồi chạy `bash <file>`, không dán thẳng vào she
 
 ## Phê duyệt
 - Người duyệt: Đăng, gõ "DUYỆT CR-UCRMV5-DISK" (áp dụng cho bước 1; bước 2–3 do người có root trong VM chạy).
-- Thời điểm duyệt:
+- Thời điểm duyệt: 2026-12-09 10:12, Đăng gõ "DUYỆT CR-UCRMV5-DISK, Cust_SAN.BK"
 
 ## Kết quả thực tế
 
 ## Việc còn mở
-- Anh Phong xác nhận máy và mount point.
+- Anh Phong chốt mount point.
 - Nếu sau này dựng App02 (HA), hình ảnh trên disk riêng của App01 sẽ không có ở App02; cần team App chốt cách dùng chung.
