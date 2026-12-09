@@ -68,6 +68,10 @@ Các lần trước cert được xin qua web enrollment (Requester `NT AUTHORIT
 - Restart Finesse Tomcat trên finesse02 trong đợt này thay luôn cho [[2026-12-09-restart-finesse-tomcat-finesse02]].
 - Phương án lùi cuối cùng nếu cert mới lỗi: `set cert regen tomcat` (về cert tự ký) rồi restart. Không quay lại được cert cũ, vì key cũ đã bị thay khi sinh CSR và upload cert mới; cert cũ cũng hết hạn 20/12.
 
+### Kiểm tra trước giờ làm (09/12 21:45–21:55)
+- finesse02 `show status` 21:45:36; Đăng ước lệch khoảng **10 phút chậm** so với điện thoại. SystemInfo (ảnh 21:55) `IN_SERVICE`, timestamp 14:49:45Z.
+- G2 sửa thành phép kiểm cụ thể: CA lùi NotBefore 10 phút, nên node chậm d phút thì phải chờ ít nhất (d − 10) phút sau khi cấp mới upload. Cách làm: trước khi upload, so `NotBefore` của cert mới (giờ máy agent / PCCE-AD) với `show status` của node; **giờ node phải muộn hơn NotBefore**. An toàn nhất là chờ khoảng 15 phút sau khi cấp. Không đổi `ClockSkewMinutes` của CA, không sửa NTP trong đợt này (R-048 làm riêng).
+
 ## Các bước cho một node Finesse (finesse02 trước, rồi finesse01)
 OS Admin: `https://<node>.pccebasebs.com:8443/cmplatform`.
 | # | Việc | Verify | Rollback |
