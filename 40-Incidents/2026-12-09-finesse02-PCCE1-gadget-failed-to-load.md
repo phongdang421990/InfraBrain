@@ -65,6 +65,16 @@ Restart Cisco Finesse Tomcat hoặc sửa Desktop Layout: chỉ qua change-reque
 - Không thấy "OutOfMemory" trong error log webservices; RAM của tiến trình khoảng 2,07 GB, không bất thường rõ.
 - Thêm cổng kiểm G0 vào CR: thử 8445 từ finesse01.
 
+### Vòng 5 (Đăng gửi 2026-12-09 09:03: ảnh trình duyệt)
+- `https://finesse02.pccebasebs.com:8445/cfadmin/` trả **HTTP 404**; finesse01 vào cfadmin được.
+- Khác lúc 08:34 (reset / timeout): web 8445 của finesse02 **đã trả lời lại**. Chưa biết do Đăng đã restart, hay tự hồi.
+- 404 chưa đủ để kết luận tốt hay hỏng; cần SystemInfo của 02 và `utils service list`. CR restart tạm dừng tới khi có kết quả.
+
+### Đăng cho biết (2026-12-09 09:06)
+- Thỉnh thoảng Finesse PCCE1 bị mất layout, phải add lại. Đăng định add lại layout lần này.
+- Giả thuyết cần kiểm: layout của team bị mất liên quan tới replication (queue 1432) hoặc lệch giờ giữa 2 node. Chưa có bằng chứng.
+- Mất layout không giải thích được việc finesse02:8445 reset / timeout và cfadmin 404; hai việc theo dõi riêng.
+
 ### Còn mở
 - Duyệt và thực hiện CR restart; tìm nguyên nhân gốc từ error log sau khi web lên lại.
 - REPL. QUEUE của finesse02: đo lại.
