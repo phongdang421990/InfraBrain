@@ -54,10 +54,20 @@ Restart Cisco Finesse Tomcat hoặc sửa Desktop Layout: chỉ qua change-reque
 - **finesse02, log:** webservices vẫn ghi đều, dung lượng xoay file như mọi ngày. Error log ghi lần cuối 08:10:29 (giờ finesse02), chưa đọc nội dung.
 - Log CLI gốc có mật khẩu gõ nhầm và `trustStorePassword`: không đưa vào vault, không chuyển tiếp.
 
+### Vòng 3 (Đăng gửi 2026-12-09 08:34: ảnh trình duyệt)
+- **finesse01: `IN_SERVICE`**, timestamp 08:31:03, NON_SSO, peripheralId 5000.
+- **finesse02:8445 không mở được trang nào:** SystemInfo `ERR_CONNECTION_RESET`; clientlogs và webservices timeout. SSH vẫn vào được.
+- **Nhận định:** web Finesse Tomcat trên finesse02 treo dù service ghi STARTED [SL mạnh]. Khớp với gadget "Failed to load". Nguyên nhân gốc chưa rõ.
+- **Xử lý đề xuất:** chuyển agent sang finesse01; restart theo [[2026-12-09-restart-finesse-tomcat-finesse02]] (nháp, chờ duyệt).
+
+### Vòng 4 (Đăng gửi 2026-12-09 08:36: CLI finesse02)
+- 8445 LISTEN nhưng không có kết nối ESTABLISHED; 8 socket CLOSE_WAIT. Khớp với việc tiến trình không còn nhận kết nối mới [SL], chưa loại trừ đường mạng.
+- Không thấy "OutOfMemory" trong error log webservices; RAM của tiến trình khoảng 2,07 GB, không bất thường rõ.
+- Thêm cổng kiểm G0 vào CR: thử 8445 từ finesse01.
+
 ### Còn mở
-- **Nguyên nhân gadget Call Control không tải trên finesse02: chưa có.** Cần SystemInfo 2 node, error log sáng 09/12, client log của agent lỗi.
-- REPL. QUEUE của finesse02: đo lại 2 lần cách nhau vài phút.
-- 10.138.139.254 là thiết bị gì, còn chạy NTP không; nguồn NTP thay thế cho finesse01.
+- Duyệt và thực hiện CR restart; tìm nguyên nhân gốc từ error log sau khi web lên lại.
+- REPL. QUEUE của finesse02: đo lại.
+- 10.138.139.254 là thiết bị gì, còn chạy NTP không; nguồn NTP thay thế.
 - Hạn của CA `pccebasebs-PCCE-AD-CA` và danh sách cert do CA này cấp.
-- Cùng một agent thử trên cả 2 node; triệu chứng người dùng thực sự báo.
 - Đổi mật khẩu bị gõ nhầm vào CLI.
