@@ -1,6 +1,6 @@
 ---
 type: change
-status: draft
+status: draft  # TẠM GIỮ 15:04: có thể sai chiều, xem Kết quả thực tế
 risk: Thấp
 window: 2026-12-09, ngay sau khi duyệt; khoảng 10 phút, không cần cửa sổ bảo trì
 systems: [FortiGate VDC FG201E4Q17901640 10.169.249.90/.91, B-UCCX03 10.169.183.27, B-UCCX04 10.169.183.28, cn247 VIP 10.169.90.58]
@@ -62,6 +62,7 @@ end
 - Thời điểm duyệt:
 
 ## Kết quả thực tế
+- 2026-12-09 15:04: **Tạm giữ, chưa duyệt.** QuangNM gửi phân tích (từ một phiên AI khác): widget POST `https://cn247.basebs.com/http-bind-uccx03` bị 405, vì nginx trên cn247 chưa có `location /http-bind-uccx03` (tenant `core_id = http-bind-uccx03`). Nếu đúng vậy thì luồng mạng cần là **LB cn247 (.56/.57) → B-UCCX03/04** (cổng BOSH, giống policy 503 đang mở cho A-UCCX 7071), không phải B-UCCX → cn247:443. Trên FG chưa có policy PUBLIC → B.CCX cho LB tới B-UCCX (378 chỉ mở tới CalabrioPf; 210 đi từ .90.52). Chờ kiểm nginx trên LB rồi viết lại CR.
 
 ## Việc còn mở
 - Finesse tin cert cn247 (tomcat-trust); cert key yếu (R-050).
