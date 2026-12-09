@@ -55,6 +55,7 @@ Các lần trước cert được xin qua web enrollment (Requester `NT AUTHORIT
 | G2 | Đồng hồ node lệch < 10 phút so với PCCE-AD | CA lùi NotBefore 10 phút (`ClockSkewMinutes = 10`). finesse02 chậm khoảng 3–9 phút, cụm Finesse mất NTP (R-048): so `show status` với giờ PCCE-AD ngay trước khi upload |
 | G3 | Node còn lại của cặp đang chạy tốt | Finesse: `SystemInfo` = `IN_SERVICE`. CUCM: node kia `utils service list` bình thường |
 | G4 | Đã báo khách / team trực | Đăng xác nhận |
+| G6 | **Máy agent đã có cert CA `pccebasebs-PCCE-AD-CA` (bản 2036) trong Trusted Root** (chỉ chặn với Finesse và CUIC) | Kiểm 1–2 máy agent mỗi khách: `certmgr.msc` thấy `pccebasebs-PCCE-AD-CA` hạn 2036. Hiện máy agent chỉ ghim một cert leaf (thumbprint 408f101b…, ảnh 09/12 17:11), nên đổi cert khi chưa nạp CA thì agent sẽ bị cảnh báo chứng chỉ |
 | G5 | Đã lưu cert đang dùng | Tải `.pem` hiện tại trong OS Admin > Certificate Management (để đối chiếu) |
 
 ## Các bước cho một node Finesse (finesse02 trước, rồi finesse01)

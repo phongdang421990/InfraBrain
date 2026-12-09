@@ -1,6 +1,6 @@
 ---
 type: change
-status: draft
+status: approved
 risk: TB
 window: Đề xuất 2026-12-10, giờ hành chính (CA dừng khoảng 1 phút, không ảnh hưởng agent và cuộc gọi)
 systems: [PCCE-AD.pccebasebs.com (DC duy nhất + AD CS Stand-alone Root CA), CA pccebasebs-PCCE-AD-CA]
@@ -56,6 +56,12 @@ Máy agent đã nạp CA (Đăng xác nhận 09/12). Trên 1 máy agent: `certmg
 - Nếu máy có bản **D3BA…** (hết hạn 2026), chưa có bằng chứng như trên. Nên phân phối cert CA mới trước 20/12.
 Phân phối CA cho máy agent là việc của IT phía khách hàng hoặc người quản trị máy agent. Cần biết sớm ai làm.
 
+### Kết quả phép thử máy agent (ảnh Đăng gửi 09/12 17:11)
+- Trusted Root của máy agent **không chứa cert CA**, mà chứa **một cert leaf** do `pccebasebs-PCCE-AD-CA` cấp: Basic Constraints = End Entity, Intended Purposes = Server Authentication, SAN có `pccebasebs.com`, hết hạn 20/12/2026, thumbprint `408f101b940c5308ccc27ab2e3bb869b6e7d7056`, AKI KeyID `e4258f04b473aab68e4…`.
+- Phần nhìn thấy của danh sách không có dòng `pccebasebs-PCCE-AD-CA`. Chưa cuộn tới chữ P nên chưa loại trừ hẳn [cần kiểm].
+- Theo thứ tự sắp xếp, tên cert nằm giữa "DigiCert…" và "GlobalSign", nên nhiều khả năng là `finesse0X.pccebasebs.com` [SL]. Nếu chỉ một node Finesse được "ghim" như vậy, điều này giải thích vì sao ảnh ngày 09/12 báo "Not secure" ở finesse02 [SL].
+- **Hệ quả:** khi Finesse đổi sang cert mới, cert leaf đang ghim không còn khớp. Máy agent chỉ tin được cert mới nếu có **cert CA** trong Trusted Root. Vì vậy phải nạp cert CA 2036 (`pccebasebs-PCCE-AD-CA-2036-b64.cer`) vào máy agent **trước khi** đổi cert Finesse. Đây là điều kiện G6 của [[2026-12-09-pcce1-reissue-certs]].
+
 ### Lộ trình
 | Pha | Ngày | Việc | Gián đoạn |
 |---|---|---|---|
@@ -102,7 +108,14 @@ Phân phối CA cho máy agent là việc của IT phía khách hàng hoặc ng�
 ## Phê duyệt
 - Người duyệt: Đăng. Gõ **"DUYỆT CR-PCCE1-CA-RENEW"** sau khi G1–G6 đạt.
 - D1: dùng lại key (Đăng chọn 09/12 16:57). D2: CA mới 10 năm (Đăng chốt 09/12 17:02). D3: giữ cert con 5 năm, không đổi cấu hình
-- Thời điểm duyệt:
+- Thời điểm duyệt: 2026-12-09 17:05, Đăng gõ "DUYỆT" ngay sau yêu cầu duyệt CR-PCCE1-CA-RENEW. Chỉ áp dụng cho CR này, không cho CR restart finesse02 hay CR cấp lại cert.
 
 ## Kết quả thực tế
-(chưa thực hiện)
+| Bước | Thời gian | Kết quả | Đạt |
+|---|---|---|---|
+| 1 | 2026-12-09 17:06 | `certutil -backup` completed successfully. Có `pccebasebs-PCCE-AD-CA.p12` (8.485 B), `DataBase\pccebasebs-PCCE-AD-CA.edb`, `edb0000A.log`, `certbkxp.dat`. Lần chạy đầu bị hủy giữa chừng do nhập mật khẩu không khớp, lần hai thành công | Đạt |
+| 2 | 2026-12-09 17:08 | Thư mục backup không có `CertSvc-config.reg`, tức chưa chạy `reg export`. Bản nén backup (gồm file key `.p12`) đã được tải lên chat; key có mật khẩu bảo vệ, không lưu vào vault | Chưa đạt lúc 17:08 |
+| 2 | 2026-12-09 17:09 | `reg export` completed; thư mục có `DataBase`, `CertSvc-config.reg` (68.184 B), `pccebasebs-PCCE-AD-CA.p12` (8.485 B). Chưa xác nhận nơi chép bản sao ngoài máy (G3) | Đạt (còn G3) |
+| G3 | 2026-12-09 17:11 | Đăng xác nhận đã chép `C:\CABackup\20261210` (đủ `DataBase`, `CertSvc-config`, `.p12`) về máy local của Đăng | Đạt |
+| 3 | 2026-12-09 17:09 | `C:\Windows\CAPolicy.inf` tạo xong, `Get-Content` đúng: `[Version]`, `Signature="$Windows NT$"`, `[certsrv_server]`, `RenewalValidityPeriod=Years`, `RenewalValidityPeriodUnits=10` (dòng trống bị mất khi dán vào console, không ảnh hưởng) | Đạt |
+| 4 | 2026-12-09 17:14 | `certutil -renewCert ReuseKeys` completed successfully, kèm thông báo "The CertSvc service may need to be restarted". `certsvc` RUNNING nhưng `-cainfo` vẫn báo `CA cert count: 2`: dịch vụ chưa nạp cert mới. Cần restart CertSvc (nằm trong phạm vi CR: CertSvc dừng khoảng 1 phút) | Chưa đạt, chờ restart |
