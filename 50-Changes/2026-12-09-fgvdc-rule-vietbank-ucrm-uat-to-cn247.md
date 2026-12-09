@@ -95,6 +95,7 @@ Tắt: `diagnose debug flow trace stop` → `diagnose debug disable` → `diagno
 - 2026-12-09 11:32: G2 đạt: `grep -f 192.168.58.11` không ra object nào. G3 đạt trên cn247-lb01: nginx chỉ có 2 dòng `deny` đã comment trong `conf.d/default.conf` (dòng 37, 41), không có allow-list; iptables policy ACCEPT cả 3 chain, không có firewalld. G1 chờ CR 1 B1. G4 chưa xác nhận.
 - 2026-12-09 11:34: G1 đạt (object .118 đã có, từ CR 1). G4 đạt (dùng chung bản backup của CR 1).
 - 2026-12-09 11:35: **B1 xong, verify đạt:** object .116 (uuid e756f704-…) và .117 (uuid e7587da4-…), cùng .118. **B2 xong, verify đạt: policy ID 366** (uuid ec4c7f04-…), đủ 10 dòng `set`. Còn bước 3 (debug flow, test từ .116/.117).
+- 2026-12-09 13:08: **QuangNM báo "Curl từ app về proxy bên mình ok"**, tức chiều uCRM UAT → cn247 10.169.90.58:443 đã thông đầu-cuối. Chưa có bằng chứng trên FG là gói khớp policy 366 (cần xem hit count hoặc log 366). Gần đạt; đóng CR khi có hit count.
 
 ## Việc còn mở
 - Hosts hoặc DNS `cn247.basebs.com` trên .116/.117; chứng chỉ cn247 được app tin.

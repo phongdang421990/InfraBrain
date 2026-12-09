@@ -127,6 +127,7 @@ HA A-P tự đồng bộ cấu hình sang FW02. Nếu muốn chắc thì kiểm 
 - 2026-12-09 11:40: **Bổ sung (cách 1): Đăng tự chạy `move 352 before 195`** sau khi Claude đề xuất (không gõ "DUYỆT move 352" riêng; Đăng là người duyệt và tự thực thi). `show` sau khi move: nội dung 352 không đổi. Còn kiểm thứ tự bằng `grep -n` và debug flow phải ra `Allowed by Policy-352`. Rollback: `move 352 after 195`.
 - 2026-12-09 11:41: Đã kiểm thứ tự: `edit 352` nằm ở dòng 954, `edit 195` ở dòng 967 → 352 đứng trước 195.
 - 2026-12-09 11:43: **Verify phía BaseBS đạt.** Debug flow 11:42:55 ghi `10.169.182.91:56427->192.168.58.118:443` **"Allowed by Policy-352"**. SYN gửi lại lúc 11:42:58 và 11:43:04, không có SYN-ACK. ICMP 11:43:16 khớp Policy-195 (đúng như dự kiến, 352 chỉ mở HTTPS). `Test-NetConnection` trên .91: TCP 443 failed, ping timeout. **Kết nối đầu-cuối chưa đạt, đang chờ VietBank** (firewall hoặc route về 10.169.182.0/24). CR chưa đóng.
+- 2026-12-09 13:33: Test lại từ .91: `Test-NetConnection 192.168.58.118 -Port 443` vẫn False (SourceAddress 10.169.182.91). Trong khi chiều app → cn247 đã thông (13:08), nên tunnel và route VietBank → 10.169.90.0/24 đều chạy. Nghi phía VietBank: firewall chặn chiều vào 10.169.182.91/.92 → .118:443, hoặc thiếu route về 10.169.182.0/24. Đề xuất tcpdump trên node đang giữ VIP để khoanh vùng.
 
 ## Việc còn mở
 - Quang chốt chiều ngược (.118 → đích nào, cổng nào). Nếu cần thì lập CR bổ sung.
