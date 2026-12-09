@@ -30,7 +30,7 @@ Khảo sát gốc: `90-Raw/pcce1-ca/pcce-ca-survey-20261209-1641.zip` (script `6
 | Cert CA | 2 bản: `[0]` 2B8A1FEA… hết hạn 2021-12-20 10:46; `[1]` **D3BAFC48917ED3FC7AC50E3B534D2146F5624006**, 2016-12-20 → **2026-12-20 21:36:41** | `02`, `10` |
 | Lần gia hạn trước | Năm 2021 đã gia hạn **dùng lại key**: chỉ có CRL cho index 0, cert[1] báo "No CRL for this Cert" | `02` |
 | Provider / hash | Microsoft Software **Key Storage Provider**, RSA, **SHA256** | `04` |
-| Độ dài key | **Chưa đọc được**: lệnh xuất cert CA trong script bị lỗi (file `01` báo không tìm thấy file) | `01` |
+| Độ dài key | **RSA 4096, chữ ký sha256RSA** (đã xác minh) | Ảnh PowerShell Đăng gửi 09/12 17:00 |
 | Hạn cert con | `ValidityPeriodUnits = 5` năm | `03` |
 | CAPolicy.inf | Không có | `05` |
 | CDP / AIA trong cert | Chỉ LDAP (HTTP, file không được đưa vào cert) | `03` |
@@ -48,7 +48,7 @@ Khảo sát gốc: `90-Raw/pcce1-ca/pcce-ca-survey-20261209-1641.zip` (script `6
 | Máy agent đã nạp CA | Nhiều khả năng vẫn chạy với cert CA cũ (xem phép thử bên dưới) | Bắt buộc nạp CA mới vào mọi máy agent **trước** khi đổi cert |
 | Đã làm trước đây | Có, năm 2021 | — |
 
-KSP + SHA256 đạt. Còn thiếu độ dài key (G1).
+KSP, SHA256, RSA 4096: đủ mạnh để dùng lại key thêm 10 năm.
 
 ### Phép thử máy agent (đề xuất, chỉ đọc)
 Máy agent đã nạp CA (Đăng xác nhận 09/12). Trên 1 máy agent: `certmgr.msc` (hoặc `certlm.msc`) > Trusted Root Certification Authorities > `pccebasebs-PCCE-AD-CA`, ghi lại **thumbprint và ngày hết hạn** của từng bản đang có.
@@ -59,7 +59,7 @@ Phân phối CA cho máy agent là việc của IT phía khách hàng hoặc ng�
 ### Lộ trình
 | Pha | Ngày | Việc | Gián đoạn |
 |---|---|---|---|
-| 0 | 09/12 | Khảo sát. **Xong**, còn thiếu độ dài key | Không |
+| 0 | 09/12 | Khảo sát. **Xong** | Không |
 | 1 | 10/12 | **CR này** | CA dừng khoảng 1 phút |
 | 2 | 11–17/12 | [[2026-12-09-pcce1-reissue-certs]]: 8 node, từng node một | Mỗi node khác nhau, xem CR đó |
 | 3 | 18/12 | Kiểm toàn bộ; còn 2 ngày dự phòng | Không |
@@ -78,12 +78,12 @@ Phân phối CA cho máy agent là việc của IT phía khách hàng hoặc ng�
 ## Điều kiện tiên quyết (không đạt thì DỪNG)
 | # | Việc | Phải thấy | Trạng thái |
 |---|---|---|---|
-| G1 | Độ dài key CA. PowerShell trên PCCE-AD: `$c = Get-Item Cert:\LocalMachine\My\D3BAFC48917ED3FC7AC50E3B534D2146F5624006; $c.PublicKey.Key.KeySize; $c.SignatureAlgorithm.FriendlyName` | ≥ 2048 và `sha256RSA`. Không đạt → dừng, viết lại theo hướng sinh key mới | Chờ |
-| G2 | Đăng chốt D1–D3 | Ghi vào mục Phê duyệt | Chờ |
+| G1 | Độ dài key CA. PowerShell trên PCCE-AD: `$c = Get-Item Cert:\LocalMachine\My\D3BAFC48917ED3FC7AC50E3B534D2146F5624006; $c.PublicKey.Key.KeySize; $c.SignatureAlgorithm.FriendlyName` | ≥ 2048 và `sha256RSA`. Không đạt → dừng, viết lại theo hướng sinh key mới | **Đạt**: 4096, sha256RSA (09/12 17:00) |
+| G2 | Đăng chốt D1–D3 | Ghi vào mục Phê duyệt | **Đạt** (09/12 17:02) |
 | G3 | Backup CA (bước 1–2) xong, có bản sao ngoài PCCE-AD | Mật khẩu backup để trong password manager, **không ghi vào vault** | Chờ |
-| G4 | Giờ PCCE-AD đúng | Lệch < 1 phút so với giờ chuẩn (điện thoại). PDC đang chạy đồng hồ nội bộ, xem R-048 | Gần đạt [SL] |
+| G4 | Giờ PCCE-AD đúng | Lệch < 1 phút so với giờ chuẩn (điện thoại). PDC đang chạy đồng hồ nội bộ, xem R-048 | **Đạt**: Đăng so với điện thoại, khớp (09/12 17:05) |
 | G5 | Không dùng snapshot VM làm phương án lùi | Dùng backup CA. Lý do: datastore local PCCE1 `datastore2 (1)` đã 83%, snapshot DC trên ESXi 5.5 không cần cho thay đổi này | Đạt |
-| G6 | Tài khoản thực hiện thuộc Enterprise Admins (để ghi cert CA lên AD) | `whoami /groups` có `PCCEBASEBS\Enterprise Admins` | Chờ |
+| G6 | Tài khoản thực hiện thuộc Enterprise Admins (để ghi cert CA lên AD) | `whoami /groups` có `PCCEBASEBS\Enterprise Admins` | **Đạt**: Administrator thuộc Enterprise Admins, Domain Admins, Schema Admins (ảnh 09/12 17:02) |
 
 ## Các bước thực hiện (trên PCCE-AD, PowerShell "Run as administrator")
 | # | Lệnh | Verify (kết quả mong đợi) | Rollback |
@@ -101,7 +101,7 @@ Phân phối CA cho máy agent là việc của IT phía khách hàng hoặc ng�
 
 ## Phê duyệt
 - Người duyệt: Đăng. Gõ **"DUYỆT CR-PCCE1-CA-RENEW"** sau khi G1–G6 đạt.
-- D1: … D2: … D3: …
+- D1: dùng lại key (Đăng chọn 09/12 16:57). D2: CA mới 10 năm (Đăng chốt 09/12 17:02). D3: giữ cert con 5 năm, không đổi cấu hình
 - Thời điểm duyệt:
 
 ## Kết quả thực tế
