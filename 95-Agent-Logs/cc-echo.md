@@ -1,7 +1,7 @@
 ---
 type: agent-log
 agent: cc-echo
-updated: 2026-11-27
+updated: 2026-12-09
 tags: [agent-log]
 ---
 # Nhật ký cc-echo
@@ -11,3 +11,5 @@ tags: [agent-log]
 | 2026-11-27 | Nâng cấp AICC Heineken 1.0.8 → 1.0.11 (source + migration 1.0.9–1.0.11 + CDR 1.0.9), email thông báo đã gửi | [[Heineken]], HD nâng cấp 1.0.9/1.0.10, RN 1.0.11 (Drive) | [[2026-11-27-hnk-aicc-1.0.11-upgrade]], [[Heineken]], [[open-questions]] #40–42 | Thành công 12:01. 4 index trigram xong. Còn: media_timeout/sip_profiles chờ Kiệt, quyền Third party (team khác), xác minh backup DB |
 | 2026-11-27 | Đánh giá ảnh hưởng tầng PCCE3 cho CR NTP host .45 / .47: pre-check 17 mục, verify sau từng host, ứng phó không restart / failover, mẫu thông báo VTB (nháp) | [[VietinBank]], [[FHN01]], [[2026-11-25-vsphere-health-FSG-FHN]], [[risk-register]], email phongth 23/11 | [[2026-11-27-ntp-esxi-pcce3-fhn01]] (mục "Đánh giá ảnh hưởng tầng PCCE3") | Draft. Mở: danh sách VM .45 / .47 và nguồn giờ domain PCCE3 (#44); sau khi CR đóng nên viết runbook kiểm tra giờ PCCE vào `60-Runbooks/contact-center/` |
 | 2026-12-06 | Phân tích email HDSS CU Avaya → IPT Cisco (CUCM HCM) + E1→SIP | Gmail: "Nội bộ - Triển khai HDSS CU chuyển đổi qua IPT Cisco", "Thông tin hạ tầng E1 tại FPT DC - HDSS"; [[HD-SAISON]], [[FSG01]] | 80-Reports/2026-12-06-HDSS-CU-Avaya-sang-IPT-Cisco.md | Mở: retention 1y vs 5y, sizing 1TB, lỗi portal recording, ghi âm cũ Avaya, E1→SIP 15/12 |
+| 2026-12-09 | Finesse02 PCCE1 (FDC HCM) báo "Failed to load": đọc ảnh, khoanh vùng, lập thứ tự kiểm tra | Ảnh Đăng gửi, [[FSG01]], [[VIKKI-NCB]], [[2026-11-25-vsphere-health-FSG-FHN]], tài liệu Cisco | [[2026-12-09-finesse02-PCCE1-gadget-failed-to-load]] | Mở: chưa vào được server; chờ phạm vi ảnh hưởng và SystemInfo 2 node |
+| 2026-12-09 | Finesse PCCE1, vòng 1: phân tích CLI finesse02 và ảnh finesse01 | Log CLI, ảnh Đăng gửi 08:20 | [[2026-12-09-finesse02-PCCE1-gadget-failed-to-load]], [[risk-register]] R-047 | NTP finesse02 mất đồng bộ; cert hết hạn 20/12. Mở: SystemInfo 2 node, NTP finesse01, hạn CA, đổi mật khẩu bị lộ |

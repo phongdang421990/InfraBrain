@@ -1,6 +1,6 @@
 ---
 type: risk-register
-updated: 2026-12-04
+updated: 2026-12-09
 tags: [risk]
 ---
 # Risk register
@@ -55,3 +55,4 @@ Các nhóm rủi ro đã nêu trong quá trình tiếp nhận. Bằng chứng g�
 | R-044 | **DWH chạy chung App và DB với UCRM**: tranh CPU/RAM với CRM; ghi khối lớn làm WAL và repo backup tăng (liên quan R-042); phiên ghi dài có thể lỗi khi đi qua PgBouncer transaction; DB CRM tăng theo lượng dữ liệu cũ chứ không chỉ "50 GB". Ở VTB, sau khi kéo dữ liệu v4, PG cấu hình mặc định và RAM nhỏ đã gây timeout | [[VietBank]] uCRM; Eximbank [SL] | Cao | Cao | **Cao** | Đo trên LAB với dữ liệu gần thật. Giới hạn tài nguyên unit DWH. Kéo ngoài giờ hoặc trước go-live. Role DB riêng; pool session riêng hoặc vào thẳng Leader. Tính disk DB, `pg_wal` và repo pgBackRest theo dung lượng DB cũ. Kéo xong thì backup full, tối ưu PG và tắt DWH | Đăng + db-keeper | Mở |
 | R-045 | **Backup DB UAT VietBank nằm cùng disk và cùng VM với data** (runbook [[vietbank-ucrm-uat-standalone-offline]] 6.8, quyết định Q6). `pg_dump` chạy hằng đêm, giữ 7 ngày, nên RPO là 24 giờ. Hỏng disk hoặc IT revert snapshot VM thì mất cả data lẫn backup. Bản dump `ucrm` còn chứa key ring DataProtection (bảng `U01_KhoaBaoVe`), nên lộ bản dump là lộ khóa | [[VietBank]] uCRM UAT | Trung bình | Trung bình | **Trung bình** | Nhờ IT VietBank chép thư mục `/var/lib/pgsql/backup` ra chỗ khác; chép trước mọi lần revert snapshot. Thư mục backup để quyền 700. PROD phải có thiết kế backup riêng (R-042) | Đăng + db-keeper | Mở |
 | R-046 | **VDC Unity380: nhóm ổ 1.8TB chạy RAID5 (13 ổ) đang hỏng dồn dập.** Từ 08/2024 đã hỏng 5 ổ (slot 8, 10, 7, 0, 14), riêng 11/2026 hỏng 2 ổ, tức khoảng 16%/năm. Nếu ổ thứ hai hỏng trong lúc rebuild thì mất cả pool chứa nhóm này, mà backup chỉ nằm cùng site (R-008). Chưa biết array còn hot spare sau lần thay ngày 30/11 không ([[2026-12-03-review-de-xuat-spare-disk-SAN]]) | [[VDC-VNPT]] Unity380 10.169.110.10 | TB | Cao | **Cao** | Đọc Unisphere: hot spare, RAID group, event của ổ và LCC, nhiệt độ rack BX17. Giữ spare 005053154 tại HCM. Dài hạn: chuyển sang RAID6 hoặc thay array | | Mở |
+| R-047 | **Cert Finesse PCCE1 hết hạn 2026-12-20 21:36** (finesse02, xem CLI 09/12). Có thể cert của CA `pccebasebs-PCCE-AD-CA` cũng hết hạn cùng lúc, kéo theo các cert PCCE1 khác [SL, cần kiểm]. ([[2026-12-09-finesse02-PCCE1-gadget-failed-to-load]]) | [[FSG01]] PCCE1 finesse02 10.138.139.36 | Cao | Cao | **Cao** | Kiểm hạn CA và mọi cert PCCE1; gia hạn qua change-request trước 20/12 | | Mở |
