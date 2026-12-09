@@ -34,3 +34,4 @@ tags: [agent-log]
 | 2026-12-09 | CR 2 verify: curl .116 → cn247 HTTP 200; phát hiện cert cn247 key yếu (R-050) | output curl | CR 2, risk-register | Còn .117, hit count 366; CR 1 chờ tcpdump |
 | 2026-12-09 | Kiểm rule B.CCX (Finesse B .183.27/.28 = B-UCCX03/04) → cn247 VIP; chưa có policy; soạn CR 3 | output FG 14:35 | 50-Changes/2026-12-09-fgvdc-rule-finesse-b-to-cn247.md | draft, chờ G1 cổng, G2 DNS, DUYỆT |
 | 2026-12-09 | Đọc cấu hình CTI Base Connector .91/.92 (IIS 8300–8302, env.json, web.config) | output PowerShell | 10-Systems/CTI-BaseConnector-VDC.md | WG trỏ LAB; CORS thiếu VietBank; chờ Quang xác nhận |
+| 2026-12-09 | Xác minh FG chặn LB→B-UCCX03 7071/7443 (policy 0); hủy CR 3; soạn CR cn247 BOSH UCCX03/04 | debug flow 15:13, cti.conf lb01 | 50-Changes/2026-12-09-cn247-bosh-uccx03-04.md | draft, chờ DUYỆT |
