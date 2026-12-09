@@ -35,3 +35,4 @@ tags: [agent-log]
 | 2026-12-09 | Kiểm rule B.CCX (Finesse B .183.27/.28 = B-UCCX03/04) → cn247 VIP; chưa có policy; soạn CR 3 | output FG 14:35 | 50-Changes/2026-12-09-fgvdc-rule-finesse-b-to-cn247.md | draft, chờ G1 cổng, G2 DNS, DUYỆT |
 | 2026-12-09 | Đọc cấu hình CTI Base Connector .91/.92 (IIS 8300–8302, env.json, web.config) | output PowerShell | 10-Systems/CTI-BaseConnector-VDC.md | WG trỏ LAB; CORS thiếu VietBank; chờ Quang xác nhận |
 | 2026-12-09 | Xác minh FG chặn LB→B-UCCX03 7071/7443 (policy 0); hủy CR 3; soạn CR cn247 BOSH UCCX03/04 | debug flow 15:13, cti.conf lb01 | 50-Changes/2026-12-09-cn247-bosh-uccx03-04.md | draft, chờ DUYỆT |
+| 2026-12-09 | CR 4 bước 1–2: policy 367 LB→B-UCCX03/04 TCP_7071; curl 400 từ lb01 | output FG, lb01 | CR 4 | Tiếp bước 3 nginx lb01 |
