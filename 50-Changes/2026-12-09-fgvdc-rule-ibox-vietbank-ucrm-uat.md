@@ -109,6 +109,8 @@ HA A-P tự đồng bộ cấu hình sang FW02. Nếu muốn chắc thì kiểm 
   - 184 là ghi chú sai trong vault (đã sửa VDC-VNPT, Master Overview).
   - Debug flow, sniffer và netstat trên .91: không có traffic tới 192.168.58.x (CTI chưa gọi).
   - Còn G4 (backup).
+- 2026-12-09 11:32: Kiểm lại trước khi làm: object `.118` và policy "Ibox to VietBank" chưa tồn tại (G2 đạt). Script PowerShell bị dán nhầm vào CLI FG, ra `Unknown action 0`, không ảnh hưởng. Chưa dán B1/B2. G4 (backup) chưa xác nhận.
+- 2026-12-09 11:33: **B1 xong, verify đạt.** `new entry 'VietBank_UCRM_UAT_VIP_192.168.58.118' added`; show ra uuid b199a404-…, comment đúng, `associated-interface "RNET-NAT"`, `subnet 192.168.58.118 255.255.255.255`. Lúc dán, echo trên terminal bị xáo thứ tự (dòng `set associated-interface` hiện ở cấp `(address)`), nhưng object cuối cùng đúng.
 
 ## Việc còn mở
 - Quang chốt chiều ngược (.118 → đích nào, cổng nào). Nếu cần thì lập CR bổ sung.
