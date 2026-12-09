@@ -27,3 +27,6 @@ tags: [agent-log]
 | 2026-12-09 | Đọc output CLI FG VDC (Đăng chạy) cho rule .91/.92 → 192.168.58.118:443 | output route/address/addrgrp/policy grep VietBank | 30-Customers/VietBank.md | Có route; .118 chưa có object; chưa thấy policy chiều ra. Chờ `grep -f Ibox_App0` + debug flow để chốt, rồi soạn CR |
 | 2026-12-09 | Soạn CR mở .91/.92 → 192.168.58.118:443 trên FG VDC | output CLI 11:03, VietBank.md | 50-Changes/2026-12-09-fgvdc-rule-ibox-vietbank-ucrm-uat.md | draft, chờ DUYỆT |
 | 2026-12-09 | Soạn CR 2: uCRM UAT .116/.117/.118 → cn247 VIP 10.169.90.58:443 | output FG, sheet sizing, IP Đăng gửi | 50-Changes/2026-12-09-fgvdc-rule-vietbank-ucrm-uat-to-cn247.md, VietBank.md | draft, chờ DUYỆT |
+| 2026-12-09 | CR 1 thực thi: address .118 + policy 352 trên FG VDC | output CLI | CR 1 | B1, B2 đạt; chờ verify traffic |
+| 2026-12-09 | CR 2 thực thi: address .116/.117 + policy 366 trên FG VDC | output CLI | CR 2 | B1, B2 đạt; chờ verify traffic |
+| 2026-12-09 | Verify CR 1: policy 352 khớp (11:42:55), không có SYN-ACK từ VietBank | debug flow FG, Test-NetConnection .91 | CR 1 | Phía BaseBS đạt; chờ VietBank; CR 2 chưa test |

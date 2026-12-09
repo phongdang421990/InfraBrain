@@ -111,6 +111,22 @@ HA A-P tự đồng bộ cấu hình sang FW02. Nếu muốn chắc thì kiểm 
   - Còn G4 (backup).
 - 2026-12-09 11:32: Kiểm lại trước khi làm: object `.118` và policy "Ibox to VietBank" chưa tồn tại (G2 đạt). Script PowerShell bị dán nhầm vào CLI FG, ra `Unknown action 0`, không ảnh hưởng. Chưa dán B1/B2. G4 (backup) chưa xác nhận.
 - 2026-12-09 11:33: **B1 xong, verify đạt.** `new entry 'VietBank_UCRM_UAT_VIP_192.168.58.118' added`; show ra uuid b199a404-…, comment đúng, `associated-interface "RNET-NAT"`, `subnet 192.168.58.118 255.255.255.255`. Lúc dán, echo trên terminal bị xáo thứ tự (dòng `set associated-interface` hiện ở cấp `(address)`), nhưng object cuối cùng đúng.
+- 2026-12-09 11:34: G4 đạt (Đăng đã backup config). **B2 xong, verify đạt: policy ID 352** (uuid c97a4fc4-…), đủ 10 dòng `set` đúng CR. Còn bước 3 (debug flow, test từ .91/.92).
+- 2026-12-09 11:36: **Verify bước 3 từ .91:**
+  - Debug flow: `10.169.182.91:56426->192.168.58.118:443` from A.CCX, route gw 10.169.30.234 via RNET-NAT, **"Allowed by Policy-195"** (không phải 352), không có dòng SNAT trên FG.
+  - Gói SYN gửi lại lúc 11:36:24 và 11:36:30 trong cùng session, **không có SYN-ACK quay về**.
+  - TcpClient trên .91 timeout. Dòng "TLS OK -" in ra sau đó là do script vẫn chạy tiếp sau lỗi, không có nghĩa là thông.
+  - Kết luận: FG cho qua. Bị chặn sau FG (RNET-02, MPLS hoặc firewall VietBank, hoặc VietBank thiếu route về).
+  - Policy 352 bị policy 195 che, cần `show firewall policy 195` để quyết giữ hay xóa 352.
+- 2026-12-09 11:37: `show firewall policy 195`: "A.CCX to RNET-NAT", src `A-CCX_10.169.182.0`, dst `all`, service `ALL`, accept, log all. Policy 352 bị che hoàn toàn (cả 348 Eximbank cũng vậy). Ghi rủi ro R-049. Đề xuất bổ sung: `move 352 before 195`, chờ Đăng duyệt.
+- 2026-12-09 11:39: Đã kiểm RNET-02:
+  - Route `192.168.58.0/24` → Tunnel17806.
+  - Tunnel17806 = VTI `tunnel mode ipsec ipv4`, MPLS FPT VietBank, source 172.22.1.58, peer 172.22.1.57. Up/up, đang chạy khoảng 157/211 pps. Không có ACL, không có rule NAT.
+  - Tunnel đang có traffic nền nên bộ đếm encaps/decaps không tách riêng được gói test.
+  - Kết luận (suy luận mạnh): phía BaseBS (FG và RNET-02) đều cho qua; gói bị rơi phía VietBank (firewall hoặc thiếu route về 10.169.182.0/24). Đã chuyển cho QuangNM.
+- 2026-12-09 11:40: **Bổ sung (cách 1): Đăng tự chạy `move 352 before 195`** sau khi Claude đề xuất (không gõ "DUYỆT move 352" riêng; Đăng là người duyệt và tự thực thi). `show` sau khi move: nội dung 352 không đổi. Còn kiểm thứ tự bằng `grep -n` và debug flow phải ra `Allowed by Policy-352`. Rollback: `move 352 after 195`.
+- 2026-12-09 11:41: Đã kiểm thứ tự: `edit 352` nằm ở dòng 954, `edit 195` ở dòng 967 → 352 đứng trước 195.
+- 2026-12-09 11:43: **Verify phía BaseBS đạt.** Debug flow 11:42:55 ghi `10.169.182.91:56427->192.168.58.118:443` **"Allowed by Policy-352"**. SYN gửi lại lúc 11:42:58 và 11:43:04, không có SYN-ACK. ICMP 11:43:16 khớp Policy-195 (đúng như dự kiến, 352 chỉ mở HTTPS). `Test-NetConnection` trên .91: TCP 443 failed, ping timeout. **Kết nối đầu-cuối chưa đạt, đang chờ VietBank** (firewall hoặc route về 10.169.182.0/24). CR chưa đóng.
 
 ## Việc còn mở
 - Quang chốt chiều ngược (.118 → đích nào, cổng nào). Nếu cần thì lập CR bổ sung.
