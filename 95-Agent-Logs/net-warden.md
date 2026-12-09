@@ -32,3 +32,4 @@ tags: [agent-log]
 | 2026-12-09 | Verify CR 1: policy 352 khớp (11:42:55), không có SYN-ACK từ VietBank | debug flow FG, Test-NetConnection .91 | CR 1 | Phía BaseBS đạt; chờ VietBank; CR 2 chưa test |
 | 2026-12-09 | 13:33 trạng thái: CR 2 thông (Quang curl OK); CR 1 vẫn timeout | chat Quang, Test-NetConnection .91 | CR 1, CR 2 | Chờ tcpdump trên node giữ VIP .118 |
 | 2026-12-09 | CR 2 verify: curl .116 → cn247 HTTP 200; phát hiện cert cn247 key yếu (R-050) | output curl | CR 2, risk-register | Còn .117, hit count 366; CR 1 chờ tcpdump |
+| 2026-12-09 | Kiểm rule B.CCX (Finesse B .183.27/.28 = B-UCCX03/04) → cn247 VIP; chưa có policy; soạn CR 3 | output FG 14:35 | 50-Changes/2026-12-09-fgvdc-rule-finesse-b-to-cn247.md | draft, chờ G1 cổng, G2 DNS, DUYỆT |
