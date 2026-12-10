@@ -67,6 +67,12 @@ Hỏi nhanh: nội dung 1 email (che link/mật khẩu) có ghi tên user đư�
 - Script DB: 3.2.2 không cần script (commit dd3a5100). Nếu HNK < 3.2.1 thì phải chạy 5 script `v3.2.1/` (email template AIQC/CRM v5/UnifyChat, role nhật ký, UnifyChat). Từ 3.0.0 SSO dùng MongoDB.
 - CI dùng template `Template-CI/SSO` (template-iam.yml / template-center.yml) — tool chặn đọc vì có secret, chưa biết CI có deploy tự động không.
 
+## Bản SSO HNK đang chạy (Đăng chạy lệnh 15:34, ảnh RDP)
+- `E:\SSO\FE\version.json`, `E:\SSO\FE-Root\version.json`: 2026-07-14 14:51. DLL `BaseSignOn.CoreData/Libraries/Services.dll` (FileVersion 1.0.0.0, không dùng được): một bộ 2026-07-15 13:26, một bộ 2026-07-14 14:59. → **[SL] build 3.2.0 bản đầu (CHANGELOG 3.2.0 ngày 2026-07-14)**, chưa đọc nội dung version.json.
+- sso_center_root bind `*:6700`. Trên màn RDP có mở một file log có stack trace EntityFrameworkCore (chưa đọc).
+- GitLab sso-service: commit **5ef21593 (2026-07-21, quandh) "fix bug forgot password"** — thêm entity `ForgotPasswordSession` (collection Mongo mới), sửa `AccountService` + `UserService` phần gửi mail. Commit này **sau** build HNK và **có trong tag v3.2.2** → khớp với nhận định của Kiệt. Commit `ad2dc452` "expire job errors" (nhánh sso-cloud-dev) **không** nằm trong tag nào.
+- Đi từ 3.2.0 lên 3.2.2 phải qua 3.2.1 → chạy 5 script Mongo `sso_script_db/v3.2.1/` + thay `idsrv3test.pfx` / `AuthenSigningKey`.
+
 ## Đường vào / quyền còn thiếu
 - Account SSH/RDP các máy trên, "cert" Quang nhắc, đường VPN vào 192.168.x của CMC: vault chưa có ([[Heineken]] §Cần xác minh). Credential x09 bị che.
 - Root HNK đã chuyển cho anh Phong chưa (Khôi hỏi Quang) — chờ.
