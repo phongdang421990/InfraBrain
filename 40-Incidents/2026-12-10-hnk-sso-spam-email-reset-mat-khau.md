@@ -35,6 +35,8 @@ Khách [[Heineken]] (CMC Cloud). Nguồn: ảnh group Webex HNK Đăng gửi 202
 - Cửa sổ điều tra: 10:25–10:40 UTC+7 = **03:25–03:40 UTC** (log IIS ghi giờ UTC).
 - Từ devmasterpc (shell Claude) không tới được 192.168.x CMC (test TCP 3389/443/22/9200/8443 đều fail 11:25) → Đăng/Kiệt tự chạy lệnh read-only.
 
+- 2026-12-10 ~11:35: Đăng vào VPN HNK (OpenVPN GUI). Trình duyệt trong app Claude tới được `http://192.168.182.61:9200`: ES **bật security**, trả 401 (Basic/ApiKey) → cần account ES, root không phải điều kiện. `:5601` (Kibana) không mở được. Shell Linux của Claude không đi qua VPN.
+
 ## Lệnh check (read-only)
 SSO App / LCM App (PowerShell, Admin):
 ```powershell
