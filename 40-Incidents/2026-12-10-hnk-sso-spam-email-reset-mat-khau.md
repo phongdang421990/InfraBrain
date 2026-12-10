@@ -73,6 +73,19 @@ Hỏi nhanh: nội dung 1 email (che link/mật khẩu) có ghi tên user đư�
 - GitLab sso-service: commit **5ef21593 (2026-07-21, quandh) "fix bug forgot password"** — thêm entity `ForgotPasswordSession` (collection Mongo mới), sửa `AccountService` + `UserService` phần gửi mail. Commit này **sau** build HNK và **có trong tag v3.2.2** → khớp với nhận định của Kiệt. Commit `ad2dc452` "expire job errors" (nhánh sso-cloud-dev) **không** nằm trong tag nào.
 - Đi từ 3.2.0 lên 3.2.2 phải qua 3.2.1 → chạy 5 script Mongo `sso_script_db/v3.2.1/` + thay `idsrv3test.pfx` / `AuthenSigningKey`.
 
+## Nguyên nhân (log IAM Đăng dán 15:46, đoạn 10:30–10:51) — đã thấy trong log
+- Hangfire job `de0fa013-…` chạy `AccountService.SendMailResetPassword(user, pass, unitCode, lstSendMailChannelCode, email)`. Mỗi lần chạy: đọc `EmailTemplateSystemTypes` / `EmailTemplates` / `EmailTemplateFields` (10:31:08, 10:34:08, 10:41:08) → khoảng 4–6 giây sau (gửi SMTP) → `Repository.FirstOrDefault` tại `AccountService.cs:2407` ném **NullReferenceException** (tham số LINQ null) → job fail → Hangfire **retry 10 lần** (attempt 4: 10:31:14, 5: 10:34:12, 6: 10:41:13, attempt 7 hẹn +11:10).
+- → **Mail đã gửi xong rồi mới lỗi, nên mỗi lần retry lại gửi thêm 1 mail.** Khớp giờ mail khách nhận (10:31, 10:34). Mỗi lần reset có thể ra tới ~11 mail kéo dài vài giờ. Tạo user mới chắc cùng cơ chế.
+- 10:51:37 Hangfire server dừng ("caught stopping signal / Application is shutting down"), 20 phút sau request cuối (10:31:25) → [SL] **IIS app pool idle timeout 20 phút**. Job retry còn trong storage sẽ chạy tiếp khi app được đánh thức → mail đến từng đợt, khó đoán.
+- [SL] Giá trị null có thể do dữ liệu bị thiếu sau script xoá DB hôm 09/12 (Kiệt đã sửa dữ liệu). Bản sửa code là commit 5ef21593 (có trong 3.2.2).
+- Bảo mật: job Hangfire nhận tham số `pass` → **mật khẩu mới nằm dạng rõ trong storage Hangfire** (Mongo/Redis) suốt thời gian retry. Báo dev.
+- Log có email người dùng Heineken: không chép vào vault.
+
+## Hướng xử lý
+1. Ngay: kiểm tra job còn retry (Hangfire dashboard nếu có, hoặc storage) → xoá/huỷ các job SendMailResetPassword đang retry → **change, qua CR**.
+2. Ngắn hạn: dữ liệu đã sửa (Kiệt) → test reset 1 user, xem log không còn `Failed to process the job`.
+3. Dứt điểm: upgrade SSO 3.2.0 → 3.2.2 (CR riêng).
+
 ## Đường vào / quyền còn thiếu
 - Account SSH/RDP các máy trên, "cert" Quang nhắc, đường VPN vào 192.168.x của CMC: vault chưa có ([[Heineken]] §Cần xác minh). Credential x09 bị che.
 - Root HNK đã chuyển cho anh Phong chưa (Khôi hỏi Quang) — chờ.
