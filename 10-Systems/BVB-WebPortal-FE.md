@@ -33,5 +33,5 @@ Web portal khách hàng [[BVBank]] (Ngân hàng Bản Việt): trang portal + tr
 - 2026-12-10: 1.0.16 (next 15.5.29, sharp 0.35.6; MR !54) lên DEV `webportal` qua pipeline #78107. Labtest: [[2026-12-10-wp-fe-1.0.16-labtest]] (nháp).
 
 ## Cần xác minh
-- Runner `portal_bvb_test` có nằm trên webportal-TEST không (nếu có, deploy labtest qua nhánh `Unit-Test`).
+- ~~Runner `portal_bvb_test` có nằm trên webportal-TEST không~~ → **Có** (đã xác minh 10/12 qua GitLab API: runner id 547, IP 172.23.90.197, log job "Running on webportal-TEST"). Pipeline #77124 (Unit-Test, 1.0.15) do `nganvt` chạy tay `build-module-test` → `deploy-fe-test` / `deploy-fe-admin-test` lúc 26/11 16:55–17:05, tức là **ghi đè lên bản Đăng deploy tay 16:16–16:18** (cùng 1.0.15). Job CI dừng service rồi build ngay trong `/portal/feportal` → gián đoạn dài hơn cách staging.
 - Host `webportal` (DEV) có IP gì.
