@@ -30,7 +30,7 @@ Web portal khách hàng [[BVBank]] (Ngân hàng Bản Việt): trang portal + tr
 - 2026-11-26: 1.0.15 (Đăng, deploy tay) — [[2026-11-26-wp-fe-1.0.15-labtest]]. Quy trình: build ở `/portal/release/<ver>/`, swap bằng `mv`, bản cũ giữ ở `/portal/backup/`.
 
 - 2026-12-07: BVB (Việt Anh) deploy 1.0.15 lên PROD `chamsoc.bvbank.net.vn`. Quét bảo mật 07/12 (UAT `cust-portal-uat.bvbank.net.vn`, source 1.0.15): KHÔNG ĐẠT do Next.js cũ.
-- 2026-12-10: 1.0.16 (next 15.5.29, sharp 0.35.6; MR !54) lên DEV `webportal` qua pipeline #78107. Labtest: [[2026-12-10-wp-fe-1.0.16-labtest]] (nháp).
+- 2026-12-10: 1.0.16 (next 15.5.29, sharp 0.35.6; MR !54) lên DEV `webportal` qua pipeline #78107. MR !54 merge vào `Unit-Test` 11:35 (Đăng), tag `v1.0.16` = `f3e59a24`. Labtest lên 1.0.16 qua CI (pipeline #78113, active 11:50/11:51): [[2026-12-10-wp-fe-1.0.16-labtest]]. Backup 1.0.15: `/portal/backup/feportal(-admin)-1.0.15-20261210-1137`.
 
 ## Cần xác minh
 - ~~Runner `portal_bvb_test` có nằm trên webportal-TEST không~~ → **Có** (đã xác minh 10/12 qua GitLab API: runner id 547, IP 172.23.90.197, log job "Running on webportal-TEST"). Pipeline #77124 (Unit-Test, 1.0.15) do `nganvt` chạy tay `build-module-test` → `deploy-fe-test` / `deploy-fe-admin-test` lúc 26/11 16:55–17:05, tức là **ghi đè lên bản Đăng deploy tay 16:16–16:18** (cùng 1.0.15). Job CI dừng service rồi build ngay trong `/portal/feportal` → gián đoạn dài hơn cách staging.
