@@ -40,6 +40,10 @@ Nguồn: khảo sát chỉ đọc trên .202 ngày 2026-12-10 09:49 (Đăng tự
 
 Máy không có firewall (nft / iptables / ufw đều trống).
 
+**Web (thử GET từ máy Đăng, 10/12):**
+- Dùng được: **http://172.23.90.202:5000/ai-callcenter/**. File tĩnh và API dưới `/ai-callcenter/` đều trả 200. Đăng nhập qua SSO `https://test-sso-root.basebs.cloud`.
+- Qua nginx cổng 80 thì **trang trắng**. HTML nạp `/ai-callcenter/assets/*.js` nhưng nginx trả 404, vì nginx vẫn dùng file mẫu cũ (`server_name voicebot.example.com`, chỉ proxy `/api/`, `/ws/`, `/hubs/`, `/swagger/`), chưa theo BasePath `/ai-callcenter`. Muốn sửa phải có CR trên AICC và báo bên anh Khôi.
+
 ## Trunk (sofia external, 10/12)
 Có 13 gateway, tất cả `NOREG` (trunk theo IP, không đăng ký). Gateway trỏ tới:
 - **10.189.70.13**: VGW LAB, Cisco 2911 theo [[BaseBS-Infra-Master-Overview]]. Gateway `VGW_LAB` có 66/88 cuộc gọi ra lỗi.
