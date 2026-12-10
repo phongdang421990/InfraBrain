@@ -108,6 +108,11 @@ Guide_Install **không mô tả** phần này. Nội dung dưới đây đọc t
 - **Không có `/data/recordings`**: chưa biết ghi âm lưu ở đâu (#161).
 - Trunk đi qua VGW 10.189.70.13 và vCUBE 172.23.90.77. Máy .77 hiện đã gửi SIPREC sang SRS lab của dev.
 - **AIQC .107 mới cài pha L1, chưa có drachtio / siprec / FreeSWITCH.** Muốn Live Call thì phải cài thêm pha L2 (Guide mục 11) bằng một CR riêng.
+
+**Chỗ lưu ghi âm trong AIQC** (source 1.0.1, `QcConstants.cs`; cả hai khai ở System Settings → AIQC Recording, dùng chung cho mọi tenant):
+- `Qc.StoragePath` ("Recording storage path", mặc định `/var/lib/aiqc/qc-storage`): thư mục AIQC **tự ghi** file upload, file kéo về từ nguồn ingestion và bản đã che. Trên LAB, thư mục này là đĩa data 100 GB.
+- `Qc.Realtime.FsRecordingPath` ("Recording path", mặc định `/var/lib/freeswitch/recordings`): nơi FreeSWITCH **của AIQC** ghi cuộc gọi SIPREC, theo dạng `<root>/aiqc/<slug>/<ngày>/`. Chỉ dùng ở pha L2.
+- Không setting nào trỏ tới kho ghi âm của AICC. Muốn lấy file của AICC phải tạo Ingestion Source. Các loại có sẵn: `ftp`, `sftp`, `s3`, `external_recording_api`, `genesys_cloud`; không có loại riêng cho AICC. Khi tạo source phải khai host + path phía AICC (#161).
 - ESL của FreeSWITCH AICC: cổng 8021, ACL `event_socket_acl` chỉ nên cho IP App và localhost (§3.1.5, §4.5.1). AIQC muốn đọc ESL thì phải thêm .107 vào ACL đó, và cần mật khẩu ESL: **đây là change trên AICC**.
 - SIP profile: internal 5060 (agent WebRTC, WSS 7443), external 5080 (trunk) (§4.5.4–4.5.5). Ghi âm ở `/data/recordings` (thư mục share được mount, §3.1.9, §4.5.3); bật theo máy nhánh (Admin §19.1).
 - Webhook AICC: Call Management → Webhook, có Delivery Logs. Admin Guide §20.3 liệt kê event `outbound.initiated`, `inbound.connecting`, `call.talking`, `agent.answered`, `call.hangup`. Danh sách này **khác** tên event FreeSWITCH mà AIQC chờ (`CHANNEL_ANSWER`…), xem #155.
