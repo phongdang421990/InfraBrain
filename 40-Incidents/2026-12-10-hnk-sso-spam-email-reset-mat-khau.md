@@ -81,8 +81,25 @@ Hỏi nhanh: nội dung 1 email (che link/mật khẩu) có ghi tên user đư�
 - Bảo mật: job Hangfire nhận tham số `pass` → **mật khẩu mới nằm dạng rõ trong storage Hangfire** (Mongo/Redis) suốt thời gian retry. Báo dev.
 - Log có email người dùng Heineken: không chép vào vault.
 
+## Hangfire trên SSO HNK (Đăng chạy lệnh 16:07)
+- DLL: IAM / IAM-Root có `Hangfire.Core` + `Hangfire.MemoryStorage` + `Hangfire.SqlServer` (2022); Center / Center-Root có `Hangfire.MemoryStorage.Core` (2021). **Không có Hangfire.Mongo / Hangfire.Redis.**
+- `/hangfire` trả 404 trên cả 4 port (6700 center_root, 8700 iam_root, 6701 center, 8701 iam) → không bật dashboard.
+- appsettings.Production (IAM, Center và bản Root) có các key `ConnectionStrings` (CenterDbConnection, PartialDbConnection), `MongoDbSettings`, `ContextOptionRedis`, `ConfigGmail`, `ConfigJobScheduling`, `Email`, `ListEmailEndUser`.
+- [SL] Nhiều khả năng job lưu **trong RAM (MemoryStorage)**: log lúc dừng ghi "reported itself as stopped in 0,216 ms" (không có thao tác DB). Nếu đúng: job retry **mất khi app pool dừng/recycle** → job `de0fa013` đã mất lúc 10:51:37; mail lặp sau đó chỉ do lần reset/tạo user mới. Đính chính dòng "job sẽ chạy tiếp khi app được đánh thức" ở trên (chỉ đúng nếu storage là SQL Server). Cần xác nhận DLL nào được nạp trong process.
+
+## Xác nhận 16:09 (Đăng chạy lệnh)
+- **Đã xác minh:** cả 4 w3wp nạp `Hangfire.MemoryStorage` (IAM: PID sso_iam, sso_iam_root) / `Hangfire.MemoryStorage.Core` (Center); **không nạp Hangfire.SqlServer** → job Hangfire chỉ nằm trong RAM. Job retry mất khi app pool dừng/recycle.
+- App pool sso_center, sso_center_root, sso_iam, sso_iam_root: startMode OnDemand, **idleTimeout 20 phút**, recycle định kỳ 29 giờ (mặc định) → khớp lần dừng 10:51:37.
+- IAM: log Serilog `E:\SSO\Logs\IAM_logs\log*.txt` (rolling theo ngày); gửi mail qua `smtp.gmail.com:587` bằng `connect247@basebs.com`; `ConfigJobScheduling.Enable = false`; LDAP tắt; ES `http://192.168.182.61:9200` user elastic.
+- `AuthenSigningKey` của IAM: khoá đang dùng có chứng chỉ x5c hiệu lực 2023-03-12 → 2024-03-12 (đã hết hạn); bên trên có một khoá cũ bị comment (chứng chỉ 2024-02-01 → 2034-03-01). Khi lên 3.2.2 (Center thay `idsrv3test.pfx`) phải cập nhật `AuthenSigningKey` cho khớp, không thì lỗi đăng nhập.
+- `appsettings.Production.json` của IAM không phải JSON chuẩn (dấu phẩy thừa trong AllowedCorsOrigins, có comment `//`) — .NET đọc được, PowerShell ConvertFrom-Json thì không.
+
+## Sự cố bảo mật phụ (16:09)
+- Lệnh ConvertFrom-Json do Claude đưa ra bị lỗi, PowerShell in **toàn bộ** `E:\SSO\IAM\appsettings.Production.json` ra màn hình; Đăng dán vào chat Claude. Lộ: chuỗi đã mã hoá của Mongo/Redis/Gmail/ES/m2m client/LDAP, và **2 JWT token gọi API CRM (TokenCreate/TokenUpdate) ở dạng dùng được ngay**. Không ghi giá trị nào vào vault.
+- Việc cần làm: thu hồi/tạo lại 2 token CRM; hỏi dev khoá giải mã có dùng chung các môi trường không — nếu có thì đổi luôn app password Gmail connect247, mật khẩu elastic, Redis, Mongo, secret m2m.client.
+
 ## Hướng xử lý
-1. Ngay: kiểm tra job còn retry (Hangfire dashboard nếu có, hoặc storage) → xoá/huỷ các job SendMailResetPassword đang retry → **change, qua CR**.
+1. Ngay: nếu là MemoryStorage → **recycle app pool IAM** là xoá hết job đang retry (change, qua CR). Nếu là SQL Server → xoá job trong DB Hangfire (CR).
 2. Ngắn hạn: dữ liệu đã sửa (Kiệt) → test reset 1 user, xem log không còn `Failed to process the job`.
 3. Dứt điểm: upgrade SSO 3.2.0 → 3.2.2 (CR riêng).
 
