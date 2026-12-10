@@ -113,6 +113,7 @@ Xác định máy và dịch vụ trước (IIS? ứng dụng Java?), rồi bổ
 - Gộp với [[2026-12-09-restart-finesse-tomcat-finesse02]]: **có** (restart Finesse Tomcat finesse02 trong đợt này).
 - Thời điểm duyệt: 2026-12-09 21:57. Đăng gõ "DUYỆT" ngay sau yêu cầu duyệt "CR-PCCE1-CERT-REISSUE finesse02, finesse01, bỏ qua G6". Hiểu là duyệt **finesse02 và finesse01**, **bỏ qua G6** (khớp quyết định 17:37: làm tối nay, sáng 10/12 gửi email cho IT ngân hàng). Không áp dụng cho cuic01, cuic02, .81, lab.
 - 2026-12-10 08:26: Đăng gõ "DUYỆT" ngay sau câu hỏi duyệt CUIC. Hiểu là duyệt **đổi cert tomcat trên cuic02 rồi cuic01**, restart bằng `utils system restart` từng node ngoài giờ cao điểm, **bỏ qua G6**. Không gồm ipsec cuic02, .81, lab.
+- 2026-12-10 09:57: Đăng quyết định **tối 10/12 làm nốt finesse01 (upload + restart) và restart cuic01**, dù IT ngân hàng chưa cài CA. Trong ngày gửi email cho khách kèm CA, hướng dẫn ngắn và mô tả hiện tượng nếu chưa cài. Agent chưa cài CA sẽ gặp cảnh báo trên mọi node Finesse/CUIC từ 11/12, đã báo trước rủi ro trình duyệt khóa nút "Proceed".
 
 ## Kết quả thực tế
 | Node | Ngày làm | Cert mới (serial, NotAfter) | Verify | Ghi chú |

@@ -1,0 +1,68 @@
+---
+type: system
+status: draft
+updated: 2026-12-10
+tags: [aicc, lab, freeswitch, contact-center]
+---
+# AICC labtest (aicc-app01)
+
+AI Contact Center bản lab (voicebot + call center trên FreeSWITCH) ở LAB-Test [[FSG02]]. Dùng làm nguồn cuộc gọi cho [[AIQC]] LAB (quyết định của Đăng ngày 03/12).
+
+Nguồn: khảo sát chỉ đọc trên .202 ngày 2026-12-10 09:49 (Đăng tự đăng nhập root; script `survey-202.sh` để ở scratchpad của phiên, không lưu vào vault). Ngoài ra: anh Kiệt xác nhận qua chat 09/12; tài liệu `00-Inbox/AICC-Noibo2 _ Guide_Install_AICC.docx`; vCenter LAB CSV 02/12.
+
+## Tổng quan
+| Mục | Giá trị | Nguồn |
+|---|---|---|
+| App | `aicc-app01`, 172.23.90.202/24, gateway 172.23.90.254. VM `LAB_AICC_app01` | Khảo sát 10/12 |
+| DB | 172.23.90.203 (VM `LAB_AICC_DB01`), PostgreSQL 5432, database `voicebot_db`, user `voicebot_user` | Anh Kiệt 09/12, chưa khảo sát |
+| Ai cài | Bên anh Khôi. Anh Kiệt không nắm hạ tầng | Anh Kiệt 09/12 |
+| OS / tài nguyên | Debian 12; 2 vCPU, 7,8 GB RAM (dùng 2,6 GB); `/` 58 GB, đã dùng 48%; uptime 77 ngày | Khảo sát 10/12 |
+| Phiên bản AICC | **1.0.11** (`/opt/voicebot-publish/version.json`). Source cũ ở `/opt/voicebot-source` là 1.0.5. Cùng bản với [[Heineken]] | Khảo sát 10/12 |
+| Service | `aicc.service` (`dotnet /opt/voicebot-publish/VoiceBotConnector.dll`, user `voicebot`), `freeswitch`, `nginx` 1.22.1, `redis-server` (127.0.0.1), `coturn`. Có agent Veeam và Checkmk (6556) | Khảo sát 10/12 |
+| FreeSWITCH | **1.11.0**, cùng máy App, gói SignalWire. Đã nạp `mod_audio_fork`, `mod_callcenter`, `mod_event_socket`, `mod_json_cdr`, `mod_xml_curl`, `mod_sofia`. xml_curl trỏ `http://172.23.90.202:5000/ai-callcenter/fs/{configuration,directory,dialplan}` | Khảo sát 10/12 |
+| CDR | JSON CDR ở `/var/lib/freeswitch/json_cdr` (`callbot`, `excluded`, `ingested`), có file mới tới 09/12 19:44 | Khảo sát 10/12 |
+| Ghi âm | **Không có `/data/recordings`, cũng không có share nào được mount.** `/var/lib/freeswitch/recordings` có từ 14/05. Nơi lưu thật nằm trong System Settings → Recording Storage (lưu ở DB), chưa xem | Khảo sát 10/12, #161 |
+
+## Cổng đang nghe
+| Cổng | Bind | Tiến trình | Ghi chú |
+|---|---|---|---|
+| TCP 22 | 0.0.0.0 | sshd | Cho root đăng nhập bằng mật khẩu (`permitrootlogin yes`, `passwordauthentication yes`) |
+| TCP 80 | 0.0.0.0 | nginx | `server_name voicebot.example.com` (vẫn để mẫu). `/api/`, `/ws/`, `/hubs/`, `/swagger/` → localhost:5000 |
+| TCP 5000 | **0.0.0.0** | dotnet (AICC) | Backend để lộ ra cả dải LAB, không đi qua nginx |
+| TCP 8084 | 0.0.0.0 | dotnet | ESL Outbound (Callflow) |
+| TCP 8021 | **0.0.0.0** | FreeSWITCH ESL | ACL `event_socket_acl` (default deny) cho phép 127.0.0.1, 172.20.10.0/24, **172.23.90.0/24**, 10.0.0.0/24, 10.69.68.0/24 |
+| UDP/TCP 5060 | .202 | FreeSWITCH internal | |
+| UDP/TCP 5080 | .202 | FreeSWITCH external (trunk) | |
+| TCP 5066, 7443 | .202 | FreeSWITCH WS / WSS | WebRTC |
+| TCP 8081, 8082 | .202, ::1 | FreeSWITCH | Nhiều khả năng là cổng WebSocket của `mod_audio_fork` / verto [SL] |
+| UDP 1337 | 0.0.0.0 | FreeSWITCH | Chưa rõ |
+| 3478/5349/10000 | .202 | coturn | TURN |
+
+Máy không có firewall (nft / iptables / ufw đều trống).
+
+## Trunk (sofia external, 10/12)
+Có 13 gateway, tất cả `NOREG` (trunk theo IP, không đăng ký). Gateway trỏ tới:
+- **10.189.70.13**: VGW LAB, Cisco 2911 theo [[BaseBS-Infra-Master-Overview]]. Gateway `VGW_LAB` có 66/88 cuộc gọi ra lỗi.
+- **172.23.90.77**: VM `LAB_SIP_Rec`. Gateway `vCUBE` và `VGW_In`; `vCUBE` có 8/77 cuộc gọi ra lỗi. Tài liệu dev của AIQC (`cucm-connector/Phase-0-findings.md`) gọi .77 là CUBE và cho biết nó đang gửi SIPREC tới SRS 172.23.90.66 / .99.
+- **172.23.90.185**: `LAB_C247S_Aut` (voiceportal labtest).
+
+Tính từ lúc FreeSWITCH khởi động: inbound 0/0, outbound 97/198 lỗi. Nghĩa là cuộc gọi vào AICC lab không đi qua các gateway này (có thể vào thẳng profile).
+
+## Kết nối với AIQC (.107), theo khảo sát
+- .202 → .107:80 mở, `GET /ai-qc/` = 200. **Webhook AICC → AIQC đi được về mạng.**
+- ESL .107 → .202:8021: ACL đã cho cả dải 172.23.90.0/24, **không cần sửa ACL**. Chỉ cần mật khẩu ESL (Đăng nhập vào AIQC). Chưa thử kết nối.
+- SFTP: sshd có `sftp-server`, chưa có user riêng cho AIQC. Chỉ có `root`, `baseuser`, `gitlab-runner` có shell.
+
+## Rủi ro
+- Root SSH bằng mật khẩu, và mật khẩu đó dùng chung với DB, lại đã gửi plaintext qua chat (#156).
+- Backend 5000 và ESL 8021 mở 0.0.0.0, máy không có firewall. Bất kỳ máy nào trong 172.23.90.0/24 hoặc dải VPN 10.69.68.0/24 có mật khẩu ESL đều điều khiển được FreeSWITCH.
+- 2 vCPU, thấp hơn mức 4 vCPU tài liệu khuyến nghị.
+
+## Cần xác minh
+- [[open-questions]] #155 (định dạng webhook của 1.0.11), #156 (credential), #161 (nơi lưu ghi âm).
+- DB .203 chưa khảo sát.
+- Cuộc gọi vào AICC lab đi từ VGW nào.
+
+## Lịch sử
+- 2026-12-09: anh Kiệt chỉ .202 / .203.
+- 2026-12-10: khảo sát chỉ đọc .202 (lần đầu SSH bị đóng kết nối ngay sau dấu nhắc mật khẩu, nhiều khả năng do quá LoginGraceTime; lần sau chạy được). Tạo note.

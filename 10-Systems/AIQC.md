@@ -4,7 +4,7 @@ status: unverified
 site: "[[FSG02]]"
 customer: "[[VietinBank]]"
 group: AI Contact Center
-updated: 2026-12-09
+updated: 2026-12-10
 tags: [system, aiqc, ai, qc, labtest]
 ---
 # AIQC (AI Quality Control)
@@ -100,6 +100,14 @@ Guide_Install **không mô tả** phần này. Nội dung dưới đây đọc t
 
 **Theo tài liệu AICC** (`00-Inbox/AICC-Noibo2 _ Guide_Install_AICC.docx`, `AICC_Noibo2 _ CallCenter_AdminUser_Guide .docx`; chưa nạp, chưa kiểm trên .202):
 - AICC Standalone: App (nginx 80 → .NET 10 cổng 5000, Redis local) + DB (PostgreSQL 17). **FreeSWITCH cài cùng máy App** (Install §3.1). Như vậy FreeSWITCH của AICC labtest nhiều khả năng ở .202 [SL].
+
+**Khảo sát .202 ngày 10/12** (chi tiết ở [[AICC-LAB]]):
+- AICC 1.0.11; FreeSWITCH 1.11.0 chạy cùng máy .202 (đã xác minh).
+- ESL 8021: ACL đã cho cả dải 172.23.90.0/24, nên **.107 đọc ESL không cần sửa ACL**, chỉ cần mật khẩu ESL.
+- Từ .202 gọi tới .107:80 được (`/ai-qc/` = 200), nên webhook về AIQC đi được.
+- **Không có `/data/recordings`**: chưa biết ghi âm lưu ở đâu (#161).
+- Trunk đi qua VGW 10.189.70.13 và vCUBE 172.23.90.77. Máy .77 hiện đã gửi SIPREC sang SRS lab của dev.
+- **AIQC .107 mới cài pha L1, chưa có drachtio / siprec / FreeSWITCH.** Muốn Live Call thì phải cài thêm pha L2 (Guide mục 11) bằng một CR riêng.
 - ESL của FreeSWITCH AICC: cổng 8021, ACL `event_socket_acl` chỉ nên cho IP App và localhost (§3.1.5, §4.5.1). AIQC muốn đọc ESL thì phải thêm .107 vào ACL đó, và cần mật khẩu ESL: **đây là change trên AICC**.
 - SIP profile: internal 5060 (agent WebRTC, WSS 7443), external 5080 (trunk) (§4.5.4–4.5.5). Ghi âm ở `/data/recordings` (thư mục share được mount, §3.1.9, §4.5.3); bật theo máy nhánh (Admin §19.1).
 - Webhook AICC: Call Management → Webhook, có Delivery Logs. Admin Guide §20.3 liệt kê event `outbound.initiated`, `inbound.connecting`, `call.talking`, `agent.answered`, `call.hangup`. Danh sách này **khác** tên event FreeSWITCH mà AIQC chờ (`CHANNEL_ANSWER`…), xem #155.
@@ -130,7 +138,7 @@ Guide_Install **không mô tả** phần này. Nội dung dưới đây đọc t
   - mật khẩu `aiqc_user` không theo quy định độ dài.
 
 ## Cần xác minh
-- [[open-questions]] #48–#56 (#50 đã trả lời 02/12), #73–#76, #154–#156.
+- [[open-questions]] #48–#56 (#50 đã trả lời 02/12), #73–#76, #154–#156, #161.
 
 ## Lịch sử
 - 2026-11-30: anh Kiệt gửi release 1.0.1; anh Phong giao Đăng review và triển khai labtest.
@@ -140,3 +148,4 @@ Guide_Install **không mô tả** phần này. Nội dung dưới đây đọc t
 - 2026-12-03: deploy AIQC 1.0.1 lên LAB-Test, pha L1, theo [[2026-12-02-aiqc-1.0.1-lab-deploy]] (duyệt 08:09, rev2 09:19, chạy 08:26–10:59). Claude dán lệnh vào console qua VMware Workstation; Đăng tự nhập mật khẩu DB và tạo Root qua SSH tunnel. `deploy.sh` mất khoảng 31 phút, trong đó `dotnet restore` mất 15,4 phút vì Internet LAB chậm. Đã chụp S1 cho cả 2 VM. Đóng luôn [[2026-12-02-aiqc-1.0.1-lab-vm]] (bước 9).
 - 2026-12-03: Đăng chốt pha tới nối AIQC LAB với AICC labtest. Ghi cách nối theo source ở mục "Tích hợp AICC".
 - 2026-12-09: anh Kiệt xác nhận AICC labtest là .202 (App) và .203 (DB). Đối chiếu với tài liệu AICC trong `00-Inbox`. Mở #155 (định dạng webhook) và #156 (credential plaintext).
+- 2026-12-10: khảo sát chỉ đọc AICC .202, tạo [[AICC-LAB]]; mở #161.

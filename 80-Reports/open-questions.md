@@ -1,6 +1,6 @@
 ---
 type: open-questions
-updated: 2026-12-09
+updated: 2026-12-10
 tags: [handover]
 ---
 # Câu hỏi mở / cần xác minh
@@ -172,5 +172,6 @@ Các câu dưới đây được nạp ngày 2026-11-24 từ [[BaseBS-Infra-Mast
 | 158 | `labyengaocrm.pccebasebs.com` (lab CRM YenGao) còn dùng không? Cert hết hạn 2026-12-20 | PCCE1 lab | như #157 | Đăng / team CRM | Mở | |
 | 159 | Các tên chỉ có cert CA PCCE1 cũ (hết hạn 2021, không cấp lại): cuic02, msncb, msyengao, crmyengao, vccbaqm, outbound, msvgs, ece_webserver, VHUWEBCHAT, ice-holcim1, expe/expc. Đã bỏ, đang dùng cert khác, hay đang chạy cert hết hạn? | PCCE1 | như #157 | Đăng | Mở | |
 | 160 | Máy agent PCCE1 nạp CA bản nào (thumbprint 2B8A… hết hạn 2021 hay D3BA… hết hạn 2026)? Ai quản trị máy agent của từng khách để phân phối cert CA mới nếu cần? CUCM PCCE1 có dùng LDAPS tới PCCE-AD không (PCCE-AD không có cert server nên nhiều khả năng là không [SL]), agent có dùng Jabber không? | PCCE1 | [[2026-12-09-pcce1-rootca-renew]] | Đăng | Một phần | • 09/12 Đăng: máy agent có nạp CA; LDAPS chưa chắc.<br>• 09/12 17:11 (ảnh máy agent): Trusted Root chứa **cert leaf** do CA cấp (End Entity, SAN có pccebasebs.com, thumbprint 408f101b…, hết hạn 20/12/2026), chưa thấy cert CA. Cần nạp cert CA 2036 vào máy agent trước khi đổi cert Finesse. • 09/12 17:34 Đăng: **IT từng ngân hàng tự nạp CA**; BaseBS gửi file CA trước (email nháp đã soạn, Đăng tự gửi). Còn mở: xác nhận từng khách đã nạp xong. |
+| 161 | AICC labtest (.202, bản 1.0.11) lưu file ghi âm ở đâu? Tài liệu cài đặt ghi `/data/recordings` (share được mount), nhưng khảo sát 10/12 cho thấy trên .202 không có `/data` và không mount share nào. Cần xem System Settings → Recording Storage, hoặc tìm file .wav / .mp3 trên máy. Phải biết chỗ này mới cấu hình được nguồn SFTP cho AIQC | [[AICC-LAB]] / [[AIQC]] | Guide_Install_AICC §3.1.9, §4.5.3 vs khảo sát .202 | Đăng / anh Kiệt | Mở | |
 
 Các mâu thuẫn K1–K9, K17–K19, K21–K26, K28–K30, K32 đã có hướng chốt (xem §7 báo cáo). Chúng chỉ cần xác nhận live, không cần hỏi thêm.
