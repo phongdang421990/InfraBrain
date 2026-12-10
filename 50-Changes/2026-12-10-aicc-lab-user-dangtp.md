@@ -1,6 +1,6 @@
 ---
 type: change
-status: draft
+status: in-progress
 risk: Thấp
 window: Bất kỳ lúc nào (LAB, không ảnh hưởng cuộc gọi)
 systems: [AICC-LAB]
@@ -49,10 +49,21 @@ Lỗi ở bất kỳ bước nào: script dừng, không thử cách khác. Nế
 
 ## Phê duyệt
 - Người duyệt: Đăng
-- Thời điểm duyệt:
+- Thời điểm duyệt: 2026-12-10, khoảng 14:26 (Đăng gõ "DUYỆT CR-LAB-AICC-USER" sau khi xem tóm tắt CR)
 
 ## Kết quả thực tế
+Chạy ở tab Terminal `c7`, 2026-12-10 14:27–14:29.
+- **Lần 1 (14:27) và lần 2 (14:28):** bước 1–2 OK. Bước 3 dừng đúng thiết kế ("Mat khau phai tu 12 ky tu"), **chưa ghi gì vào DB**. Mỗi lần vẫn sinh một file backup.
+- **Lần 3 (14:29):**
+  - Bước 1: đếm `dangtp@basebs.com` = 0. Mẫu Id 12: SuperAdmin, roleId 1, tenant 2, tier Free, module Both, active true. `UserPermissions` của mẫu = 0, nên không cần chép quyền riêng.
+  - Bước 2: `/root/CR-LAB-AICC-USER-Users-20261210-142910.sql`, quyền 600, 30510 byte, có dòng `COPY`.
+  - Bước 3: hash `$2b$11$`, dài 60.
+  - Bước 4: `Da them: Id=140 dangtp@basebs.com SuperAdmin roleId=1 tenant=2`.
+  - Bước 5: `Id=140 role=SuperAdmin roleId=1 tenant=2 active=true sso=false hash=$2b$11$ len=60`. **Đạt.**
+  - Cảnh báo `sudo: unable to resolve host aicc-db01` vô hại (đã biết từ khảo sát).
+- **Rollback nếu cần:** `DELETE FROM "Users" WHERE "Id"=140 AND "Username"='dangtp@basebs.com';`
+- Bước 6 (Đăng đăng nhập web): _chờ kết quả._
 
 ## Việc còn mở
 - Báo anh Kiệt đã tạo user. Mật khẩu `tayh` anh Kiệt gửi không đúng (#156).
-- Xoá file backup trong `/root` sau khi xác nhận xong, hoặc giữ theo quyết định của Đăng.
+- Xoá file backup trong `/root` sau khi xác nhận xong, hoặc giữ theo quyết định của Đăng. Có **3 file**: `CR-LAB-AICC-USER-Users-20261210-142750.sql`, `-142830.sql`, `-142910.sql` (hai file đầu sinh ra từ hai lần dừng ở bước 3).
