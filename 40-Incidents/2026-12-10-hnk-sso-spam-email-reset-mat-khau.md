@@ -58,6 +58,15 @@ Mongo/Redis (SSH 90.51): list collection khớp `user|mail|email|reset|token|job
 pfSense: Diagnostics → States lọc 192.168.182.51 port 25/465/587; Status → System Logs → Firewall.
 Hỏi nhanh: nội dung 1 email (che link/mật khẩu) có ghi tên user được reset không; admin làm gì lúc 10:28–10:34.
 
+## GitLab SSO (đọc 2026-12-10 ~15:35, Chrome của Đăng, chỉ đọc)
+- Group `gitlab.smbbasebs.com/sso`: `be-sso-iam` (IAM), `be-sso-center` (Center), `sso-service` (logic chung, build thành DLLService chép vào IAM/Center), `basebs-web-portal-fe` (FE), `sso_script_db` (script Mongo), `be-sso-customer-register`.
+- Bản Cloud: tag **v3.2.2** ngày 2026-12-01 trên IAM/Center/Service/FE; MR Release→PROD 2026-12-08. Đang làm 3.2.3 (nhánh `3.2.3_pending`). Bản VTB là nhánh riêng (2.4.x).
+- CHANGELOG 3.2.2 (IAM/Center): lưu user không mất Nhóm CRM v4.0/v4.1; role admin đúng khối; tạo tenant CRM chờ 4 phút; sửa user chỉ gửi dịch vụ có đổi. Center thêm: **thay chứng thư ký token `idsrv3test.pfx` (bản cũ hết hạn; server dùng khoá riêng thì phải cập nhật `AuthenSigningKey` của IAM)** → khả năng đây là "Cert" Quang nhắc.
+- **Không thấy sửa lỗi gửi mail/job trong diff 3.2.1→3.2.2** (sso-service, IAM, Center: không dòng nào về mail/job/reset/smtp). Source IAM/Center gần như chỉ đổi DLLService + pfx + CHANGELOG. → Chưa chứng minh 3.2.2 hết spam; phụ thuộc bản HNK đang chạy (chưa biết).
+- Nhánh `sso-cloud-dev` (sso-service) có commit 2026-11-18 "fix action log noise: AICC no-channel log, expire job errors" — chưa rõ có trong 3.2.2.
+- Script DB: 3.2.2 không cần script (commit dd3a5100). Nếu HNK < 3.2.1 thì phải chạy 5 script `v3.2.1/` (email template AIQC/CRM v5/UnifyChat, role nhật ký, UnifyChat). Từ 3.0.0 SSO dùng MongoDB.
+- CI dùng template `Template-CI/SSO` (template-iam.yml / template-center.yml) — tool chặn đọc vì có secret, chưa biết CI có deploy tự động không.
+
 ## Đường vào / quyền còn thiếu
 - Account SSH/RDP các máy trên, "cert" Quang nhắc, đường VPN vào 192.168.x của CMC: vault chưa có ([[Heineken]] §Cần xác minh). Credential x09 bị che.
 - Root HNK đã chuyển cho anh Phong chưa (Khôi hỏi Quang) — chờ.
