@@ -1,7 +1,7 @@
 ---
 type: system
 status: verified
-updated: 2026-11-26
+updated: 2026-12-10
 tags: [system, bvbank, webportal, nextjs, labtest]
 ---
 # BVBank Web Portal FE (wp-fe)
@@ -11,6 +11,8 @@ Web portal khách hàng [[BVBank]] (Ngân hàng Bản Việt): trang portal + tr
 ## Source / CI
 - GitLab `crm/webportal/bvb/wp-fe` (project ID 847). Version lấy từ dòng đầu `CHANGELOG.md`.
 - CI include `crm/webportal/bvb/template-cicd` ref `Release.v1`: nhánh `Develop` → env `bvb-dev` (runner `portal_bvb_dev`, host `webportal`, `/portal-bvb/...`, service `feportal-bvb`); `Unit-Test`/`main` → env `bvb-test` (runner `portal_bvb_test`, `/portal/...`, service `feportal`). Template được Ngân sửa đường dẫn npm ngày 2026-11-26.
+- Cập nhật 10/12 (GitLab API): `Develop` include template ref `Release.v1`, `Unit-Test` dùng `Release.v2`. Trên `Unit-Test`/`main` các job deploy test (`build-module-test`, `deploy-fe`, `deploy-fe-admin`, runner `portal_bvb_test`) đều `when: manual`. Tag version: `v1.0.15` = `84930be2`.
+- Next.js thực tế là dòng **15.5.x** (1.0.15 dùng 15.5.23); email BVB/BaseBS ghi "15.2.x" là sai. React 18.3.1.
 - `.env` lấy từ repo config (`feportal-config`, `feportal-admin-config`) theo nhánh env.
 
 ## Labtest = webportal-TEST (172.23.90.197, RHEL 8.10, [[FSG02]] LAB-Test)
@@ -26,6 +28,9 @@ Web portal khách hàng [[BVBank]] (Ngân hàng Bản Việt): trang portal + tr
 ## Lịch sử deploy
 - 2026-11-12: 1.0.14 (Kha, deploy tay, gói `wp-fe-v1.0.14-12112026.tar.gz` trên SharePoint ĐTT.CSKH-Dự án › Base upload).
 - 2026-11-26: 1.0.15 (Đăng, deploy tay) — [[2026-11-26-wp-fe-1.0.15-labtest]]. Quy trình: build ở `/portal/release/<ver>/`, swap bằng `mv`, bản cũ giữ ở `/portal/backup/`.
+
+- 2026-12-07: BVB (Việt Anh) deploy 1.0.15 lên PROD `chamsoc.bvbank.net.vn`. Quét bảo mật 07/12 (UAT `cust-portal-uat.bvbank.net.vn`, source 1.0.15): KHÔNG ĐẠT do Next.js cũ.
+- 2026-12-10: 1.0.16 (next 15.5.29, sharp 0.35.6; MR !54) lên DEV `webportal` qua pipeline #78107. Labtest: [[2026-12-10-wp-fe-1.0.16-labtest]] (nháp).
 
 ## Cần xác minh
 - Runner `portal_bvb_test` có nằm trên webportal-TEST không (nếu có, deploy labtest qua nhánh `Unit-Test`).

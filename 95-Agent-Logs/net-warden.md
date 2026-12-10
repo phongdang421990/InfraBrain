@@ -36,3 +36,4 @@ tags: [agent-log]
 | 2026-12-09 | Đọc cấu hình CTI Base Connector .91/.92 (IIS 8300–8302, env.json, web.config) | output PowerShell | 10-Systems/CTI-BaseConnector-VDC.md | WG trỏ LAB; CORS thiếu VietBank; chờ Quang xác nhận |
 | 2026-12-09 | Xác minh FG chặn LB→B-UCCX03 7071/7443 (policy 0); hủy CR 3; soạn CR cn247 BOSH UCCX03/04 | debug flow 15:13, cti.conf lb01 | 50-Changes/2026-12-09-cn247-bosh-uccx03-04.md | draft, chờ DUYỆT |
 | 2026-12-09 | CR 4 bước 1–2: policy 367 LB→B-UCCX03/04 TCP_7071; curl 400 từ lb01 | output FG, lb01 | CR 4 | Tiếp bước 3 nginx lb01 |
+| 2026-12-10 | Tra cứu 10.189.70.11 (anh Phong hỏi user/pass): FSG02-VoiceGW01 ISR4331-V, VLAN 70 | 20-Sites/FSG02.md, Master-Overview §3.3 + §9, Appendix-IP, mRemoteNG csv | — | Credential nằm trong file quarantine ngoài vault (x03/x18), không mở; chưa xác minh live |
