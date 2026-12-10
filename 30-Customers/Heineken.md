@@ -1,7 +1,7 @@
 ---
 type: customer
 status: unverified
-updated: 2026-11-27
+updated: 2026-12-10
 tags: [customer, cloud, aicc]
 ---
 # Heineken — AICC trên CMC Cloud
@@ -34,7 +34,12 @@ Nguồn: x09 (sheet CMC Cloud, bản trích lại 24/11) + NOTES / BRIEF. Chi ti
 - DB: PostgreSQL 17.9 trên ecs-aidb01-52, DB `voicebot_db` chủ `voicebot_user`. Chạy SQL không cần mật khẩu: `su - postgres` + `PGOPTIONS='-c role=voicebot_user'` (để object thuộc user app). Máy App không có psql/rsync.
 - Còn mở: media_timeout + xoá sip_profiles (HD 1.0.10 §4.2–4.3) chờ anh Kiệt; quyền Third party → View cho role agent (team khác cấu hình).
 
-## Cần xác minh
+## SSO (đã xác minh 2026-12-10, [[2026-12-10-hnk-sso-spam-email-reset-mat-khau]])
+- ecs-ssoapp01-51: IIS 4 site — sso_center_root :6700, sso_center :6701, sso_iam_root :8700, sso_iam :8701 (E:\SSO\Center-Root, Center, IAM-Root, IAM; FE ở E:\SSO\FE, FE-Root). Domain heineken.basebs.vn / heineken-admin.basebs.vn.
+- Bản: 3.2.0 build 14–15/07/2026 [SL theo ngày file]. Source: GitLab `sso/*` (be-sso-iam, be-sso-center, sso-service, basebs-web-portal-fe, sso_script_db).
+- Mongo DB `SSO_Center`; Hangfire **MemoryStorage** (job trong RAM); app pool idle 20 phút; log IAM `E:\SSO\Logs\IAM_logs`. Mail qua smtp.gmail.com:587 bằng connect247@basebs.com.
+- Đường vào: OpenVPN (OpenVPN GUI trên máy Đăng) → RDP 192.168.182.51 bằng Administrator.
+
 - Ingress public / NAT trên pfSense; SIP trunk của VoiceGW.
 - Backup VM trên CMC; trách nhiệm chia sẻ với CMC.
 

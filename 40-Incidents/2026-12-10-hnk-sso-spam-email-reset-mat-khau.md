@@ -1,6 +1,6 @@
 ---
 type: incident
-status: open
+status: mitigated
 updated: 2026-12-10
 customer: Heineken
 systems: [ecs-ssoapp01-51 192.168.182.51, ecs-ssoelastic-61 192.168.182.61, ecs-mongodb01-51 192.168.90.51, ecs-lcmapp01-51 192.168.188.51]
@@ -97,6 +97,15 @@ Hỏi nhanh: nội dung 1 email (che link/mật khẩu) có ghi tên user đư�
 ## Sự cố bảo mật phụ (16:09)
 - Lệnh ConvertFrom-Json do Claude đưa ra bị lỗi, PowerShell in **toàn bộ** `E:\SSO\IAM\appsettings.Production.json` ra màn hình; Đăng dán vào chat Claude. Lộ: chuỗi đã mã hoá của Mongo/Redis/Gmail/ES/m2m client/LDAP, và **2 JWT token gọi API CRM (TokenCreate/TokenUpdate) ở dạng dùng được ngay**. Không ghi giá trị nào vào vault.
 - Việc cần làm: thu hồi/tạo lại 2 token CRM; hỏi dev khoá giải mã có dùng chung các môi trường không — nếu có thì đổi luôn app password Gmail connect247, mật khẩu elastic, Redis, Mongo, secret m2m.client.
+
+## Timeline job lỗi hôm nay (log IAM, Đăng chạy 16:18) — đã xác minh
+| Job | Lần chạy lỗi (giờ VN) | Kết thúc |
+|---|---|---|
+| fc0e8059 | 09:55:08, 09:55:40, 09:56:10, 09:57:10, 09:58:55, 10:05:10 (attempt 1→6) | attempt 7 hẹn 10:17:44 không chạy → app pool đã dừng |
+| de0fa013 | 10:28:04, 10:28:42, 10:29:42, 10:31:14, 10:34:12, 10:41:13 (attempt 1→6) | app pool dừng 10:51:37, job mất |
+- 5 lần đầu của de0fa013 **trùng đúng giờ 5 mail trong ảnh khách** (10:28, 10:28, 10:29, 10:31, 10:34) → xác nhận cơ chế "gửi mail xong mới lỗi → retry gửi lại".
+- Hôm nay 2 lần reset → khoảng 12 mail. Sau 10:41:13 không còn job lỗi → **hiện không còn spam, không cần recycle**.
+- Lặp lại mỗi khi reset/tạo user gặp dữ liệu thiếu, cho tới khi sửa dữ liệu (Kiệt) và lên 3.2.2.
 
 ## Hướng xử lý
 1. Ngay: nếu là MemoryStorage → **recycle app pool IAM** là xoá hết job đang retry (change, qua CR). Nếu là SQL Server → xoá job trong DB Hangfire (CR).
