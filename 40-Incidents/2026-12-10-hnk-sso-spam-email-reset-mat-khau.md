@@ -37,6 +37,10 @@ Khách [[Heineken]] (CMC Cloud). Nguồn: ảnh group Webex HNK Đăng gửi 202
 
 - 2026-12-10 ~11:35: Đăng vào VPN HNK (OpenVPN GUI). Trình duyệt trong app Claude tới được `http://192.168.182.61:9200`: ES **bật security**, trả 401 (Basic/ApiKey) → cần account ES, root không phải điều kiện. `:5601` (Kibana) không mở được. Shell Linux của Claude không đi qua VPN.
 
+- 11:49: Đăng RDP vào ecs-ssoapp01-51 bằng Administrator. IIS có 4 site `sso_center_root`, `sso_iam_root`, `sso_center`, `sso_iam` (E:\SSO\*). Không có file log IIS `u_ex261210*`, không có scheduled task gửi mail, không có kết nối 25/465/587 lúc kiểm.
+- **12:49 Kiệt (group): nguyên nhân là job của SSO khi reset pass user gửi liên tục → hướng xử lý: upgrade SSO lên 3.2.2.** Khôi 12:50: tạo user mới cũng gửi liên tục. Kiệt nhờ Quang upgrade; Khôi 13:08 hỏi downtime và team nào làm (Đăng hay Quang). Đăng 14:19: Kiệt đã fix phần kia.
+- Drive (14:2x): chưa thấy release note / hướng dẫn nâng cấp SSO 3.2.2.
+
 ## Lệnh check (read-only)
 SSO App / LCM App (PowerShell, Admin):
 ```powershell
