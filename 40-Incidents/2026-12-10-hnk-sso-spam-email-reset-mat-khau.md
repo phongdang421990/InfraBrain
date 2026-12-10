@@ -25,12 +25,32 @@ Khách [[Heineken]] (CMC Cloud). Nguồn: ảnh group Webex HNK Đăng gửi 202
 ## Cần vào để check
 | # | Chỗ | Xem gì |
 |---|---|---|
-| 1 | Log mail của `connect247@basebs.com` (Admin console / hộp Sent) | Số email, người nhận, thời điểm → phân biệt 1 vs 2/3 |
 | 2 | ecs-ssoapp01-51 192.168.182.51 (Win 2019) | Log IIS + log app quanh 10:28–10:34: request forgot/reset, IP nguồn, tenant, user; cấu hình SMTP và template |
 | 3 | ecs-ssoelastic-61 192.168.182.61 | Log SSO đã đẩy vào ES (việc Kiệt xin root) |
 | 4 | ecs-mongodb01-51 192.168.90.51 | Mongo: user HNK có email trùng email admin / thiếu email; Redis: job mail tồn đọng/retry |
 | 5 | ecs-lcmapp01-51 192.168.188.51 | LCM có gọi SSO reset lặp không |
 | 6 | pfSense (GUI :8443) | Luồng SMTP ra từ .182.51; chỗ chặn tạm nếu cần (phải qua [[change-request]]) |
+
+- Bỏ qua log mail connect247 (Đăng 11:25: mail gửi thật nên khách mới nhận).
+- Cửa sổ điều tra: 10:25–10:40 UTC+7 = **03:25–03:40 UTC** (log IIS ghi giờ UTC).
+- Từ devmasterpc (shell Claude) không tới được 192.168.x CMC (test TCP 3389/443/22/9200/8443 đều fail 11:25) → Đăng/Kiệt tự chạy lệnh read-only.
+
+## Lệnh check (read-only)
+SSO App / LCM App (PowerShell, Admin):
+```powershell
+Import-Module WebAdministration
+Get-Website | select name,physicalPath,@{n='log';e={$_.logFile.directory}}
+$f = Get-ChildItem C:\inetpub\logs\LogFiles\W3SVC* -Filter u_ex261210*.log
+Select-String -Path $f.FullName -Pattern 'forgot|reset|password' | ? { $_.Line -match ' 03:[2-4]\d:' } | select -Expand Line
+Select-String -Path $f.FullName -Pattern 'forgot|reset' | % { $c=$_.Line -split ' '; "$($c[4]) $($c[8])" } | group | sort Count -desc
+Get-ChildItem <physicalPath> -Recurse -Include *.log,*.txt | ? LastWriteTime -gt (Get-Date).Date | select FullName,LastWriteTime
+Get-ScheduledTask | ? State -ne Disabled | ? TaskPath -notlike '\Microsoft*'
+Get-NetTCPConnection -RemotePort 25,465,587 -EA 0
+```
+ES (từ SSO App hoặc SSH 182.61): `_cat/indices?v`, rồi `_search` lọc `@timestamp` 03:25–03:40Z + `reset OR forgot OR mail`. Nếu 9200 mở trong mạng 192.168.182.x thì không cần root.
+Mongo/Redis (SSH 90.51): list collection khớp `user|mail|email|reset|token|job|queue`; đếm user HNK theo email (email trùng email admin / rỗng); `redis-cli info keyspace`, `--scan --pattern '*mail*'`, `LLEN` các queue. Không copy dữ liệu người dùng vào vault.
+pfSense: Diagnostics → States lọc 192.168.182.51 port 25/465/587; Status → System Logs → Firewall.
+Hỏi nhanh: nội dung 1 email (che link/mật khẩu) có ghi tên user được reset không; admin làm gì lúc 10:28–10:34.
 
 ## Đường vào / quyền còn thiếu
 - Account SSH/RDP các máy trên, "cert" Quang nhắc, đường VPN vào 192.168.x của CMC: vault chưa có ([[Heineken]] §Cần xác minh). Credential x09 bị che.
@@ -39,5 +59,5 @@ Khách [[Heineken]] (CMC Cloud). Nguồn: ảnh group Webex HNK Đăng gửi 202
 
 ## Việc còn mở
 - [ ] Có đường vào + account
-- [ ] Kiểm mục 1–5, chốt giả thuyết
+- [ ] Kiểm mục 2–6, chốt giả thuyết
 - [ ] Nếu cần chặn tạm (tắt job/chặn SMTP) → CR, chờ DUYỆT
