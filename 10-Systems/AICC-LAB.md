@@ -14,7 +14,7 @@ Nguồn: khảo sát chỉ đọc trên .202 ngày 2026-12-10 09:49 (Đăng tự
 | Mục | Giá trị | Nguồn |
 |---|---|---|
 | App | `aicc-app01`, 172.23.90.202/24, gateway 172.23.90.254. VM `LAB_AICC_app01` | Khảo sát 10/12 |
-| DB | 172.23.90.203 (VM `LAB_AICC_DB01`), PostgreSQL 5432, database `voicebot_db`, user `voicebot_user` | Anh Kiệt 09/12, chưa khảo sát |
+| DB | 172.23.90.203 (VM `LAB_AICC_DB01`, hostname `aicc-db01`), Debian 12, PostgreSQL 17.9, database `voicebot_db`, user `voicebot_user`. `log_statement = none` | Anh Kiệt 09/12; khảo sát chỉ đọc .203 10/12 |
 | Ai cài | Bên anh Khôi. Anh Kiệt không nắm hạ tầng | Anh Kiệt 09/12 |
 | OS / tài nguyên | Debian 12; 2 vCPU, 7,8 GB RAM (dùng 2,6 GB); `/` 58 GB, đã dùng 48%; uptime 77 ngày | Khảo sát 10/12 |
 | Phiên bản AICC | **1.0.11** (`/opt/voicebot-publish/version.json`). Source cũ ở `/opt/voicebot-source` là 1.0.5. Cùng bản với [[Heineken]] | Khảo sát 10/12 |
@@ -41,7 +41,9 @@ Nguồn: khảo sát chỉ đọc trên .202 ngày 2026-12-10 09:49 (Đăng tự
 Máy không có firewall (nft / iptables / ufw đều trống).
 
 **Web (thử GET từ máy Đăng, 10/12):**
-- Dùng được: **http://172.23.90.202:5000/ai-callcenter/**. File tĩnh và API dưới `/ai-callcenter/` đều trả 200. Đăng nhập qua SSO `https://test-sso-root.basebs.cloud`.
+- Địa chỉ publish: **https://test.basebs.cloud/ai-callcenter/** (Đăng chỉ 10/12).
+- Dùng được: **http://172.23.90.202:5000/ai-callcenter/**. File tĩnh và API dưới `/ai-callcenter/` đều trả 200. Đăng nhập: form thường (so `Users.Username`, BCrypt) hoặc SSO `https://test-sso-root.basebs.cloud`.
+- Tài khoản của Đăng: `dangtp@basebs.com`, SuperAdmin tenant 2 (Id 140), tạo qua [[2026-12-10-aicc-lab-user-dangtp]]. Đăng đăng nhập được, đủ menu (10/12). Tài khoản `tayh@basebs.com` anh Kiệt gửi sai mật khẩu.
 - Qua nginx cổng 80 thì **trang trắng**. HTML nạp `/ai-callcenter/assets/*.js` nhưng nginx trả 404, vì nginx vẫn dùng file mẫu cũ (`server_name voicebot.example.com`, chỉ proxy `/api/`, `/ws/`, `/hubs/`, `/swagger/`), chưa theo BasePath `/ai-callcenter`. Muốn sửa phải có CR trên AICC và báo bên anh Khôi.
 
 ## Trunk (sofia external, 10/12)
@@ -64,9 +66,9 @@ Tính từ lúc FreeSWITCH khởi động: inbound 0/0, outbound 97/198 lỗi. N
 
 ## Cần xác minh
 - [[open-questions]] #155 (định dạng webhook của 1.0.11), #156 (credential), #161 (nơi lưu ghi âm).
-- DB .203 chưa khảo sát.
 - Cuộc gọi vào AICC lab đi từ VGW nào.
 
 ## Lịch sử
 - 2026-12-09: anh Kiệt chỉ .202 / .203.
 - 2026-12-10: khảo sát chỉ đọc .202 (lần đầu SSH bị đóng kết nối ngay sau dấu nhắc mật khẩu, nhiều khả năng do quá LoginGraceTime; lần sau chạy được). Tạo note.
+- 2026-12-10: khảo sát chỉ đọc DB .203; CR-LAB-AICC-USER tạo SuperAdmin `dangtp@basebs.com` (Id 140), Đăng đăng nhập web đạt.

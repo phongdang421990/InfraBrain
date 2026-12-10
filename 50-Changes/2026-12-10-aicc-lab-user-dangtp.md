@@ -1,6 +1,6 @@
 ---
 type: change
-status: in-progress
+status: done
 risk: Thấp
 window: Bất kỳ lúc nào (LAB, không ảnh hưởng cuộc gọi)
 systems: [AICC-LAB]
@@ -62,7 +62,7 @@ Chạy ở tab Terminal `c7`, 2026-12-10 14:27–14:29.
   - Bước 5: `Id=140 role=SuperAdmin roleId=1 tenant=2 active=true sso=false hash=$2b$11$ len=60`. **Đạt.**
   - Cảnh báo `sudo: unable to resolve host aicc-db01` vô hại (đã biết từ khảo sát).
 - **Rollback nếu cần:** `DELETE FROM "Users" WHERE "Id"=140 AND "Username"='dangtp@basebs.com';`
-- Bước 6 (Đăng đăng nhập web): _chờ kết quả._
+- Bước 6: Đăng đăng nhập được bằng `dangtp@basebs.com` và thấy đủ menu SuperAdmin (Đăng xác nhận 10/12). **Đạt. CR đóng.**
 
 ## Việc còn mở
 - Báo anh Kiệt đã tạo user. Mật khẩu `tayh` anh Kiệt gửi không đúng (#156).
