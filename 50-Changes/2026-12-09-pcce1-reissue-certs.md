@@ -87,8 +87,20 @@ OS Admin: `https://<node>.pccebasebs.com:8443/cmplatform`.
 | 9 | Đăng nhập thử 1 agent và 1 supervisor ở node này | Call Control tải được | — |
 | 10 | `utils dbreplication runtimestate` | Replication bình thường (09/12 queue finesse02 là 1432) | — |
 
-## CUIC (.40 và .20)
-Như Finesse bước 2–5 (purpose `tomcat`). Riêng .40 có thêm **ipsec** do CA cấp: sinh CSR purpose `ipsec`, upload CA làm `ipsec-trust` rồi upload cert `ipsec` (dùng cho DRS / trao đổi giữa các node). Bước chi tiết bổ sung sau khi có `show cert own ipsec`. Sau đó restart `Cisco Tomcat` và `Cisco Unified Intelligence Center Reporting Service`. Nếu Finesse dùng gadget Live Data / CUIC: kiểm gadget trên desktop agent sau khi xong. Bổ sung lệnh chi tiết sau khi có `show cert list own` của cuic01.
+## CUIC: cuic01 (.20) và cuic02 (.40), chỉ cert tomcat
+Đợt này chỉ đổi **tomcat**. ipsec của cuic02 (hết hạn từ 2021) làm riêng sau, khi đã xem lịch sử backup DRF.
+Khảo sát 10/12 08:23 (CLI Đăng gửi): **cuic01 .20 = Publisher**, **cuic02 .40 = Subscriber**. Mô hình **co-resident CUIC + Live Data + IdS**: có các service CCE Live Data (NGINX, Socket.IO, Web Service…) và Cisco Identity Service, tất cả STARTED. DRF Master chạy trên cuic01. Giờ 2 node khớp giờ thật, không lệch.
+Cert tomcat được dùng chung cho CUIC (8444), Live Data (12005, 12008) và IdS (8553). Vì vậy quy trình CUIC của Cisco cho PCCE dùng `utils system restart` sau khi upload cert, để mọi service nạp cert mới.
+OS Admin: `https://cuic0X.pccebasebs.com:8443/cmplatform`. **Làm cuic02 (subscriber, cert đã hết hạn) trước, sau đó cuic01 (publisher).**
+| # | Việc | Verify | Rollback |
+|---|---|---|---|
+| 0 | CLI: `show network cluster` (xem node nào là publisher), `utils service list` (lấy đúng tên service Reporting / Live Data), `show status` (so giờ) | Ghi lại tên service; giờ node lệch < 10 phút, hoặc chờ sau khi cấp cert | — |
+| 1 | Generate CSR: purpose `tomcat`, CN `cuic0X.pccebasebs.com`, Parent Domain `pccebasebs.com`, 2048 / SHA256. Tải CSR | CSR đúng CN/SAN (gửi agent chính kiểm) | Không cần |
+| 2 | Cấp cert trên PCCE-AD: `certreq -submit` → `certutil -resubmit` nếu pending → `certreq -retrieve` → `certutil -dump` | NotAfter ≈ 2031, có DNS Name `cuic0X.pccebasebs.com`, có Server Authentication | `certutil -revoke` nếu cấp sai |
+| 3 | Upload `pccebasebs-PCCE-AD-CA-2036-b64.cer` làm **tomcat-trust** trên node | Thành công, hoặc báo đã tồn tại | Xóa bản vừa upload |
+| 4 | Upload `cuic0X-tomcat.cer` làm **tomcat** | "Success" | Cert cũ vẫn chạy tới khi restart |
+| 5 | **Ngoài giờ cao điểm, từng node một**: `utils system restart` (khoảng 15–20 phút; báo cáo và Live Data trên node đó gián đoạn, node còn lại vẫn phục vụ) | Node lên lại, `utils service list` toàn STARTED như trước (DRF Master chỉ chạy trên cuic01) | Không lên → console VM trên vCenter 10.0.3.50, báo agent chính |
+| 6 | `show cert own tomcat`; trình duyệt xem cert ở `https://cuic0X.pccebasebs.com:8444/cuic`, `:12005`, `:12008`; mở 1 báo cáo; kiểm gadget Live Data trên Finesse; trong CUIC > Data Sources, Live Data Streaming phải Online | Cert hạn 2031 ở cả 3 cổng; báo cáo và Live Data chạy | — |
 
 ## CUCM
 Ngoài phạm vi: cả 3 node .18 / .19 / .39 đều dùng cert tự ký (`show cert list own`, 09/12 17:28). Node .18 báo `WARNING: DNS unreachable` khi đăng nhập CLI, cần theo dõi riêng.
@@ -100,6 +112,7 @@ Xác định máy và dịch vụ trước (IIS? ứng dụng Java?), rồi bổ
 - Mỗi node một lần duyệt: **"DUYỆT CR-PCCE1-CERT-REISSUE finesse02"**, rồi **"… finesse01"**, v.v.
 - Gộp với [[2026-12-09-restart-finesse-tomcat-finesse02]]: **có** (restart Finesse Tomcat finesse02 trong đợt này).
 - Thời điểm duyệt: 2026-12-09 21:57. Đăng gõ "DUYỆT" ngay sau yêu cầu duyệt "CR-PCCE1-CERT-REISSUE finesse02, finesse01, bỏ qua G6". Hiểu là duyệt **finesse02 và finesse01**, **bỏ qua G6** (khớp quyết định 17:37: làm tối nay, sáng 10/12 gửi email cho IT ngân hàng). Không áp dụng cho cuic01, cuic02, .81, lab.
+- 2026-12-10 08:26: Đăng gõ "DUYỆT" ngay sau câu hỏi duyệt CUIC. Hiểu là duyệt **đổi cert tomcat trên cuic02 rồi cuic01**, restart bằng `utils system restart` từng node ngoài giờ cao điểm, **bỏ qua G6**. Không gồm ipsec cuic02, .81, lab.
 
 ## Kết quả thực tế
 | Node | Ngày làm | Cert mới (serial, NotAfter) | Verify | Ghi chú |
