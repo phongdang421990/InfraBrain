@@ -1,6 +1,6 @@
 ---
 type: change
-status: draft
+status: approved
 risk: Thấp (tạo template mới từ bản clone; app-01 không bị tắt hay sửa). Bước xoá template cũ không lùi được
 window: "Sau khi anh QuangBA báo `dnf update` trên app-01 xong. Không gián đoạn dịch vụ"
 systems: [UAT_WFM_App01_172.31.245.121 (nguồn, chỉ clone), template Ol8.10-update-12012026 (xoá), template mới Ol8.10-update-<DDMMYYYY>]
@@ -27,8 +27,8 @@ tags: [change, template, oracle-linux, fhn01, vsphere]
 | Gate | Nội dung | Ai | Trạng thái |
 |---|---|---|---|
 | G1 | Anh Quang báo `dnf update` trên app-01 **xong**, và **chưa** cài PostgreSQL/.NET/nginx/WFM hay đổi cấu hình khác. Khối K (chỉ đọc) xác nhận | Anh Quang, Claude | Chờ |
-| G2 | Báo anh Tín việc xoá `Ol8.10-update-12012026` (template của anh Tín, có thể team khác đang dùng). Anh Tín đồng ý, hoặc Đăng tự quyết | Đăng | Chờ |
-| G3 | Đăng xác nhận `baseuser` trong template giữ mật khẩu của app-01, rồi gõ **"DUYỆT CR-OL8-TEMPLATE"** | Đăng | Chờ |
+| G2 | Báo anh Tín việc xoá `Ol8.10-update-12012026` (template của anh Tín, có thể team khác đang dùng). Anh Tín đồng ý, hoặc Đăng tự quyết | Đăng | **Đạt** 11/12 16:45: Đăng tự quyết ("cứ xóa cái cũ, mình full quyền") |
+| G3 | Đăng xác nhận `baseuser` trong template giữ mật khẩu của app-01, rồi gõ **"DUYỆT CR-OL8-TEMPLATE"** | Đăng | **Đạt** 11/12 16:45: Đăng gõ DUYỆT trên CR có ghi giả định `baseuser` giữ mật khẩu app-01 (tính là chấp nhận giả định) |
 
 ## Các bước thực hiện
 Console là Web Console (không nhận Shift/Ctrl từ Chrome): Claude ghi khối lệnh vào `/root/x.sh` bằng `sed` + `\xHH`, kiểm bằng `cat`/`md5sum` rồi mới chạy, như CR-WFM-UAT2-VM. Mật khẩu do Đăng gõ.
@@ -88,9 +88,10 @@ nmcli -f ipv4.method con show ens32; dnf -C -q check-update | wc -l
 
 ## Phê duyệt
 - Mã duyệt: **"DUYỆT CR-OL8-TEMPLATE"** (chỉ hiệu lực sau khi G1, G2 đạt)
-- Người duyệt:
-- Thời điểm duyệt:
+- Người duyệt: Đăng (chat: "DUYỆT CR-OL8-TEMPLATE , cứ xóa cái cũ, mình full quyền")
+- Thời điểm duyệt: 2026-12-11 16:45. Bước 1 chỉ chạy khi G1 đạt; nếu thực thi khác ngày, vẫn chạy lại bước 0 (chỉ đọc) trước
 
 ## Kết quả thực tế
 | Bước | Thời gian | Chi tiết | Đạt? |
 |---|---|---|---|
+| Duyệt | 11/12 16:45 | Đăng duyệt; G2, G3 đạt. Chờ G1 (anh Quang báo `dnf update` trên app-01 xong, chưa cài thêm) | — |
