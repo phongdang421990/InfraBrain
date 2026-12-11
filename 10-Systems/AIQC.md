@@ -4,7 +4,7 @@ status: unverified
 site: "[[FSG02]]"
 customer: "[[VietinBank]]"
 group: AI Contact Center
-updated: 2026-12-10
+updated: 2026-12-11
 tags: [system, aiqc, ai, qc, labtest]
 ---
 # AIQC (AI Quality Control)
@@ -105,7 +105,7 @@ Guide_Install **không mô tả** phần này. Nội dung dưới đây đọc t
 - AICC 1.0.11; FreeSWITCH 1.11.0 chạy cùng máy .202 (đã xác minh).
 - ESL 8021: ACL đã cho cả dải 172.23.90.0/24, nên **.107 đọc ESL không cần sửa ACL**, chỉ cần mật khẩu ESL.
 - Từ .202 gọi tới .107:80 được (`/ai-qc/` = 200), nên webhook về AIQC đi được.
-- **Không có `/data/recordings`**: chưa biết ghi âm lưu ở đâu (#161).
+- Ghi âm AICC (web 10/12 + khảo sát 11/12): Local Storage `/mnt/data/recordings/<tenant-slug>/YYYY/MM/DD/<uuid>.mp3`, MP3 stereo. Tenant LAB `test`. Đóng #161.
 - Trunk đi qua VGW 10.189.70.13 và vCUBE 172.23.90.77. Máy .77 hiện đã gửi SIPREC sang SRS lab của dev.
 - **AIQC .107 mới cài pha L1, chưa có drachtio / siprec / FreeSWITCH.** Muốn Live Call thì phải cài thêm pha L2 (Guide mục 11) bằng một CR riêng.
 
@@ -113,9 +113,10 @@ Guide_Install **không mô tả** phần này. Nội dung dưới đây đọc t
 - `Qc.StoragePath` ("Recording storage path", mặc định `/var/lib/aiqc/qc-storage`): thư mục AIQC **tự ghi** file upload, file kéo về từ nguồn ingestion và bản đã che. Trên LAB, thư mục này là đĩa data 100 GB.
 - `Qc.Realtime.FsRecordingPath` ("Recording path", mặc định `/var/lib/freeswitch/recordings`): nơi FreeSWITCH **của AIQC** ghi cuộc gọi SIPREC, theo dạng `<root>/aiqc/<slug>/<ngày>/`. Chỉ dùng ở pha L2.
 - Không setting nào trỏ tới kho ghi âm của AICC. Muốn lấy file của AICC phải tạo Ingestion Source. Các loại có sẵn: `ftp`, `sftp`, `s3`, `external_recording_api`, `genesys_cloud`; không có loại riêng cho AICC. Khi tạo source phải khai host + path phía AICC (#161).
-- ESL của FreeSWITCH AICC: cổng 8021, ACL `event_socket_acl` chỉ nên cho IP App và localhost (§3.1.5, §4.5.1). AIQC muốn đọc ESL thì phải thêm .107 vào ACL đó, và cần mật khẩu ESL: **đây là change trên AICC**.
+- ESL của FreeSWITCH AICC: theo tài liệu, ACL `event_socket_acl` chỉ nên cho IP App và localhost (§3.1.5, §4.5.1). **Trên LAB, ACL đã cho cả 172.23.90.0/24** (khảo sát 10/12), nên không cần sửa ACL. Ở môi trường khác thì phải thêm IP AIQC vào ACL, và đó là change trên AICC.
 - SIP profile: internal 5060 (agent WebRTC, WSS 7443), external 5080 (trunk) (§4.5.4–4.5.5). Ghi âm ở `/data/recordings` (thư mục share được mount, §3.1.9, §4.5.3); bật theo máy nhánh (Admin §19.1).
-- Webhook AICC: Call Management → Webhook, có Delivery Logs. Admin Guide §20.3 liệt kê event `outbound.initiated`, `inbound.connecting`, `call.talking`, `agent.answered`, `call.hangup`. Danh sách này **khác** tên event FreeSWITCH mà AIQC chờ (`CHANNEL_ANSWER`…), xem #155.
+- Webhook AICC: Call Management → Webhook, có Delivery Logs. Admin Guide §20.3 liệt kê event `outbound.initiated`, `inbound.connecting`, `call.talking`, `agent.answered`, `call.hangup`. Danh sách này **đã cũ**: form tạo webhook trên AICC 1.0.11 LAB (10/12) dùng đúng tên FreeSWITCH (`CHANNEL_ANSWER`, `CHANNEL_HOLD`, `CHANNEL_HANGUP_COMPLETE`, `CHANNEL_OUTGOING`…) và có thêm `RECORDING_READY`. Còn phải thử tên trường payload (#155).
+- Nguồn SFTP/FTP/S3 của AIQC đọc được thư mục theo ngày `{yyyy}/{MM}/{dd}` (CHANGELOG 2026-10-20), khớp cấu trúc thư mục ghi âm AICC. Thông tin cuộc gọi (agent, số gọi…) AIQC lấy từ **file metadata `.xlsx`/`.csv`** cùng nguồn (CHANGELOG 2026-10-19). AICC không sinh file này: tên file ghi âm chỉ là UUID [SL: chưa biết AIQC có tự lấy metadata từ AICC theo UUID không].
 
 ## Vận hành
 - **Backup:**

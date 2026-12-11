@@ -1,7 +1,7 @@
 ---
 type: system
 status: draft
-updated: 2026-12-10
+updated: 2026-12-11
 tags: [aicc, lab, freeswitch, contact-center]
 ---
 # AICC labtest (aicc-app01)
@@ -21,7 +21,7 @@ Nguồn: khảo sát chỉ đọc trên .202 ngày 2026-12-10 09:49 (Đăng tự
 | Service | `aicc.service` (`dotnet /opt/voicebot-publish/VoiceBotConnector.dll`, user `voicebot`), `freeswitch`, `nginx` 1.22.1, `redis-server` (127.0.0.1), `coturn`. Có agent Veeam và Checkmk (6556) | Khảo sát 10/12 |
 | FreeSWITCH | **1.11.0**, cùng máy App, gói SignalWire. Đã nạp `mod_audio_fork`, `mod_callcenter`, `mod_event_socket`, `mod_json_cdr`, `mod_xml_curl`, `mod_sofia`. xml_curl trỏ `http://172.23.90.202:5000/ai-callcenter/fs/{configuration,directory,dialplan}` | Khảo sát 10/12 |
 | CDR | JSON CDR ở `/var/lib/freeswitch/json_cdr` (`callbot`, `excluded`, `ingested`), có file mới tới 09/12 19:44 | Khảo sát 10/12 |
-| Ghi âm | **Không có `/data/recordings`, cũng không có share nào được mount.** `/var/lib/freeswitch/recordings` có từ 14/05. Nơi lưu thật nằm trong System Settings → Recording Storage (lưu ở DB), chưa xem | Khảo sát 10/12, #161 |
+| Ghi âm | Web System Settings → Call Center → Recording Storage: **Local Storage**, root `/mnt/data/recordings`. Thư mục nằm trên đĩa `/` (`/dev/sda1`, không phải share), chủ `freeswitch:freeswitch`, quyền `drwxrwxr-x+` (có ACL, chưa rõ cấp cho ai). Cấu trúc `<tenant-slug>/YYYY/MM/DD/<uuid>.mp3`, file `664`. Có 1255 mp3 và 9 wav, tổng 170 MB; file mới nhất 10/12 thuộc `ncbdemo`, `col`. `/var/lib/freeswitch/recordings` trống. Recording & Retention: MP3, Stereo, xoá sau 180 ngày, chạy 01:00 (tenant `tenant` của BVB: 90 ngày) | Web 10/12; khảo sát chỉ đọc .202 ngày 11/12 |
 
 ## Cổng đang nghe
 | Cổng | Bind | Tiến trình | Ghi chú |
@@ -55,6 +55,9 @@ Có 13 gateway, tất cả `NOREG` (trunk theo IP, không đăng ký). Gateway t
 Tính từ lúc FreeSWITCH khởi động: inbound 0/0, outbound 97/198 lỗi. Nghĩa là cuộc gọi vào AICC lab không đi qua các gateway này (có thể vào thẳng profile).
 
 ## Kết nối với AIQC (.107), theo khảo sát
+- Web (10/12, chỉ đọc): System Settings → AICC đặt ESL `172.23.90.202:8021` (đã có mật khẩu). Integrations có các tab Event Webhooks (chưa có webhook nào), API Access, AICC Plugin Integration, **Recording Push** (AICC chép file ghi âm sang SFTP/FTP/FTPS theo lịch; chưa có đích nào) và Third party (LCM).
+- Form tạo webhook của 1.0.11 có 13 event, đặt theo tên FreeSWITCH: `CHANNEL_OUTGOING/PROGRESS/CREATE`, `CHANNEL_ANSWER/HOLD/UNHOLD`, `TRANSFER`, `CHANNEL_HANGUP_COMPLETE`, `RECORDING_READY`, `SURVEY_RESULT`, `CALL_RESULT`, `DIALER_ATTEMPT_RESULT`, `STATE_CHANGE`. Form cho thêm custom header, timeout, retry, backup URL, nút "Send test". Admin Guide §20 đã cũ (#155).
+- Tenant `BASEBS LAB TEST` có slug là **`test`**: API base `/ai-callcenter/api/cc/test/pub/`, thư mục ghi âm `test/`.
 - .202 → .107:80 mở, `GET /ai-qc/` = 200. **Webhook AICC → AIQC đi được về mạng.**
 - ESL .107 → .202:8021: ACL đã cho cả dải 172.23.90.0/24, **không cần sửa ACL**. Chỉ cần mật khẩu ESL (Đăng nhập vào AIQC). Chưa thử kết nối.
 - SFTP: sshd có `sftp-server`, chưa có user riêng cho AIQC. Chỉ có `root`, `baseuser`, `gitlab-runner` có shell.
@@ -65,10 +68,13 @@ Tính từ lúc FreeSWITCH khởi động: inbound 0/0, outbound 97/198 lỗi. N
 - 2 vCPU, thấp hơn mức 4 vCPU tài liệu khuyến nghị.
 
 ## Cần xác minh
-- [[open-questions]] #155 (định dạng webhook của 1.0.11), #156 (credential), #161 (nơi lưu ghi âm).
+- [[open-questions]] #155 (tên trường trong payload webhook, cần thử bằng Send test), #156 (credential).
+- ACL trên `/mnt/data/recordings` đang cấp cho ai (`getfacl`).
 - Cuộc gọi vào AICC lab đi từ VGW nào.
 
 ## Lịch sử
 - 2026-12-09: anh Kiệt chỉ .202 / .203.
 - 2026-12-10: khảo sát chỉ đọc .202 (lần đầu SSH bị đóng kết nối ngay sau dấu nhắc mật khẩu, nhiều khả năng do quá LoginGraceTime; lần sau chạy được). Tạo note.
 - 2026-12-10: khảo sát chỉ đọc DB .203; CR-LAB-AICC-USER tạo SuperAdmin `dangtp@basebs.com` (Id 140), Đăng đăng nhập web đạt.
+- 2026-12-10: đọc cấu hình trên web (Recording Storage, Integrations, form webhook mở ra rồi bỏ, **không lưu**).
+- 2026-12-11: khảo sát chỉ đọc `/mnt/data/recordings` trên .202. Lần 1 bị đóng kết nối ngay sau dấu nhắc mật khẩu, lần 2 ra file rỗng, lần 3 chạy được. Đóng #161.

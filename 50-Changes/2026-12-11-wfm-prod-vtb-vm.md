@@ -1,6 +1,6 @@
 ---
 type: change
-status: draft-rev3   # rev 2 đã duyệt 10:57; rev 3 (IP 172.31.189.x, domain pcce3basebs.com, SSH mật khẩu thay key) chờ "DUYỆT CR-WFM-PROD-VM rev 3" + ARP G1
+status: approved   # rev 3 Đăng gõ "DUYỆT CR-WFM-PROD-VM rev 3" 11/12 11:08 (giữ VLAN 289); đang thực hiện
 risk: Thấp (chỉ tạo VM mới, không đổi host/vSwitch/FortiGate)
 window: "Giờ hành chính, sau G1–G3. Không gián đoạn dịch vụ nào"
 systems: [WFM PROD (mới), ESXi 10.179.110.23, ESXi 10.179.110.24, Cust_SAN.BK, port group PCCE3-WFM (VLAN 289)]
@@ -48,11 +48,11 @@ Liên quan: [[WFM]] · [[VietinBank]] · [[FHN01]] · [[2026-12-11-wfm-prod-ha-v
 ## 3. Gate
 | Gate | Điều kiện | Ai | Trạng thái |
 |---|---|---|---|
-| **G1. IP VLAN 289** | 172.31.189.0/24, GW .1 (rev 3). Kiểm ARP trên FortiGate FHN1: `get system arp \| grep 172.31.189.` phải **rỗng** (VLAN chưa có máy nào) | Đăng | Subnet đạt 11:03; chờ ARP |
+| **G1. IP VLAN 289** | 172.31.189.0/24, GW .1 (rev 3). Kiểm ARP trên FortiGate FHN1: `get system arp \| grep 172.31.189.` phải **rỗng** (VLAN chưa có máy nào) | Đăng | **Đạt** 11:06 (ARP rỗng) |
 | **G2. Đường mạng VLAN 289** | FortiGate FHN1 đã có interface VLAN 289 chưa; VLAN 289 ra được apt Ubuntu + download.docker.com (hoặc proxy); dải admin VPN 10.69.68.0/24 vào được 22. Thiếu → CR mạng riêng (net-warden), **không** làm trong CR này | Đăng / net-warden | Mở |
 | **G3. DNS / NTP / domain PROD** | `pcce3basebs.com`, DNS 172.31.253.51 / .52, NTP 172.31.253.53 (rev 3) | Đăng | Đạt 11:03 (NTP kiểm ở bước 5) |
 | **G4. Folder vCenter** | Folder đặt VM PROD VTB (đọc ở bước 0) | Claude, chỉ đọc | **Đạt** 11/12: `VTB PROD's VMs` |
-| **G5. Tài khoản** | vCenter: `dangtp@ccxbasebs.com` có quyền New VM / Snapshot; SSH bằng mật khẩu (rev 3, Đăng chốt 11:03); mật khẩu `baseadmin` Đăng tự gõ, khác nhau cho 2 VM, không vào vault | Đăng | Đạt (rev 3) |
+| **G5. Tài khoản** | vCenter: `dangtp@ccxbasebs.com` có quyền New VM / Snapshot; SSH bằng mật khẩu (rev 3, Đăng chốt 11:03); mật khẩu `baseuser` Đăng tự gõ, khác nhau cho 2 VM, không vào vault | Đăng | Đạt (rev 3) |
 
 Không chặn CR này nhưng chặn go-live (CR-WFM-PROD-APP): anh Thanh/anh Phong chấp nhận rủi ro pha 1 bằng văn bản; tài khoản HDS/Finesse PROD; rule FG tới HDS/Finesse PROD.
 
@@ -64,7 +64,7 @@ Claude thao tác vCenter qua Chrome trong phiên Đăng đã đăng nhập. Cons
 | 0 (10') | Chỉ đọc: RAM .23/.24, Cust_SAN.BK còn trống, port group trên .23/.24, NTP host, folder (G4), vCenter Search các IP | .23 còn ≥ 50 GB RAM, .24 ≥ 40 GB; NTP .23/.24 Running và đúng giờ; Cust_SAN.BK còn ≥ 5 TB; Search IP rỗng; G1 ARP rỗng | — |
 | 1 (15') | New VM `db-01` theo §2 (như bước 2 UAT: PVSCSI × 2, NIC **bỏ tick Connect At Power On**, CD = ISO 24.04.5, BIOS, bỏ đồng bộ giờ guest với host, `disk.EnableUUID=TRUE`, Notes "WFM PROD VTB db-01, CR-WFM-PROD-VM 2026-12-11") | Task Completed; Summary đúng host .23, Cust_SAN.BK, 8/32, đĩa 60 + 300 Thin | Delete from Disk **đúng tên VM** |
 | 2 (15') | New VM `app-01` tương tự (host .24, 8/16, đĩa 60 + 60 Thin) | Như bước 1 | Như bước 1 |
-| 3 (25' × 2) | Cài Ubuntu theo **khối INST** (server name `wfm-db-01` / `wfm-app-01`, user `baseadmin`, chỉ chọn đĩa 60 GB, LVM nới tối đa, không snap) | Như bước 3 UAT; đĩa data còn trống; `debconf-show grub-pc` trỏ `/dev/disk/by-id` (không thì **khối G**, kích thước guard đổi thành `64424509440` = 60 GiB) | Power off, Delete from Disk |
+| 3 (25' × 2) | Cài Ubuntu theo **khối INST** (server name `wfm-db-01` / `wfm-app-01`, username **`baseuser`**, chỉ chọn đĩa 60 GB, LVM nới tối đa, không snap) | Như bước 3 UAT; đĩa data còn trống; `debconf-show grub-pc` trỏ `/dev/disk/by-id` (không thì **khối G**, kích thước guard đổi thành `64424509440` = 60 GiB) | Power off, Delete from Disk |
 | 4 (20' × 2) | NIC còn ngắt: **khối N** (thay IP/GW/DNS/search theo §2), **khối A-PW** (rev 3); kiểm xong mới tick Connected | `grep` cuối khối N đúng IP; `sshd -T` đúng; sau khi cắm: ping GW/DNS, `getent hosts` tên PROD; ARP trên FG khớp MAC | Như bước 4 UAT |
 | 5 (10' × 2) | **Khối T** với NTP `<NTP_PROD>` | `System clock synchronized: yes`, offset < 1 s | Như UAT |
 | 6 (10') | SSH mới từ máy trạm vào cả 2 VM | Fingerprint khớp; key vào được, mật khẩu bị từ chối | Như UAT |
@@ -88,7 +88,7 @@ PermitRootLogin no
 PasswordAuthentication yes
 KbdInteractiveAuthentication no
 PermitEmptyPasswords no
-AllowUsers baseadmin
+AllowUsers baseuser
 MaxAuthTries 3
 LoginGraceTime 30
 X11Forwarding no
@@ -98,8 +98,8 @@ sshd -t && systemctl reload-or-restart ssh
 sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|allowusers|maxauthtries) '
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub     # ghi lại, so ở lần SSH đầu (bước 6)
 ```
-- Bù cho việc mở đăng nhập mật khẩu trên VLAN ngân hàng: chỉ user `baseadmin`, cấm root, tối đa 3 lần thử, và **nftables (bước 11) chỉ mở 22 cho dải admin VPN 10.69.68.0/24**.
-- Mật khẩu `baseadmin`: Đăng tự gõ ở installer, **khác nhau cho 2 VM**, lưu password manager; không ghi vào vault.
+- Bù cho việc mở đăng nhập mật khẩu trên VLAN ngân hàng: chỉ user `baseuser`, cấm root, tối đa 3 lần thử, và **nftables (bước 11) chỉ mở 22 cho dải admin VPN 10.69.68.0/24**.
+- Mật khẩu `baseuser`: Đăng tự gõ ở installer, **khác nhau cho 2 VM**, lưu password manager; không ghi vào vault.
 - **Bước 6 verify (rev 3):** SSH bằng mật khẩu vào được, `sudo -i` OK; `ssh root@<IP>` bị từ chối; fingerprint khớp số ghi ở bước 4.
 
 ## 5. Sau CR này
@@ -109,11 +109,13 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub     # ghi lại, so ở lần S
 4. **CR-SWAP-LOCAL** (Đăng chạy song song): sau khi áp dụng, `.vswp` của 2 VM chuyển ra local ở lần power cycle/vMotion kế tiếp; không cần sửa CR này.
 
 ## Rev
-- **rev 3 (11/12 11:03, chờ duyệt):**
+- **rev 3 (11/12 11:03; Đăng duyệt 11:08 "DUYỆT CR-WFM-PROD-VM rev 3", chốt giữ VLAN 289, không dùng chung VLAN uCRMv5):**
   - G1: FortiGate FHN1 `show system interface` (Đăng chạy 11:03): interface `PCCE3-WFM`, VLAN 289 trên `InternalSW`, **172.31.189.1/24**, allowaccess ping snmp. vCenter Search "172.31.189" rỗng (10:53).
   - **Kế hoạch IP VLAN 289:** `.51` app-01 · `.52` app-02 (pha 2) · `.50` VIP web (pha 2) · `.61` db-01 · `.62` db-02 (pha 2) · `.60` VIP DB (pha 2) · `.70` witness-01 (pha 2). FQDN dịch vụ đề xuất `wfm.pcce3basebs.com` (pha 1 trỏ .51, pha 2 trỏ VIP .50). Bản ghi DNS trên AD PCCE3 là change trên AD khách hàng, làm ở CR-WFM-PROD-APP.
   - G3: `nslookup 172.31.253.51 172.31.253.51` (Đăng chạy 11:03) → `pcce3-ad01.pcce3basebs.com` → **domain PROD `pcce3basebs.com`**. DNS .51 (+ .52 `PCCE3-AD02` theo tên VM), NTP .53 (`PCCE3-NTP01` theo tên VM; kiểm ở bước 5).
   - G5: **Đăng chốt không dùng SSH key, đăng nhập bằng mật khẩu** (11:03). Khối A đổi thành A-PW bên dưới; bước 6 verify đổi tương ứng.
+  - **User quản trị là `baseuser`** (Đăng chốt 11:06), không dùng `baseadmin` như UAT. Khối INST: username `baseuser`.
+  - **G1 ARP đạt 11:06:** FortiGate FHN1 `get system arp | grep 172.31.189.` rỗng (ảnh Đăng gửi).
 - rev 1 (11/12 10:51): duyệt; dừng ở bước 0 vì .22 lệch giờ.
 - **rev 2 (11/12 10:57): `db-01` chuyển sang host .23.** Đăng gõ "DUYỆT CR-WFM-PROD-VM rev 2". Folder: `VTB PROD's VMs`.
 
