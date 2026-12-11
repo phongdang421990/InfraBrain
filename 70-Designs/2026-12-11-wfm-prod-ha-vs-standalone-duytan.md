@@ -1,6 +1,6 @@
 ---
 type: design
-status: draft
+status: decided
 updated: 2026-12-11
 tags: [design, wfm, vietinbank, prod, ha, standalone, capacity, fhn01]
 ---
@@ -10,6 +10,8 @@ tags: [design, wfm, vietinbank, prod, ha, standalone, capacity, fhn01]
 - **Nguồn:** [[2026-12-03-resource-HN-DuyTan-PVB]] (vCenter 03/12); [[FHN01]] (host, datastore local, port group, live 03–04/12); CR-SWAP-LOCAL [[2026-12-04-chuyen-swap-ra-local-FHN01]] (bảng local từng host, live 04/12); HD AI-WFM 1.0 §4, §7–8 (`90-Raw/ingested/2026-12-04/`); [[2026-12-09-wfm-prod-standalone-truoc]]; [[2026-12-09-wfm-danh-gia-ram-uat]]; [[WFM]].
 - **Giới hạn:** số tài nguyên là số đọc 03–04/12, **chưa đọc lại vCenter hôm nay**. Kiểm lại live (chỉ đọc) trước khi soạn CR.
 - **Liên quan:** [[WFM]] · [[VietinBank]] · [[FHN01]] · [[open-questions]] #122, #147, #166, #167
+
+> **Quyết định (Đăng chốt 11/12/2026 10:37, chat):** triển khai **phương án B (HA-ready)**. Pha 1: `db-01` + `app-01`; pha 2 thêm `db-02`, `app-02`, `witness-01`. Còn mở: #166, #167, mốc pha 2, rủi ro standalone pha 1 cần anh Thanh/anh Phong chấp nhận.
 
 ## 1. Kết luận
 1. **Duy Tân đủ RAM/CPU cho cả HA đầy đủ** (khoảng 100–108 GB, trong biên an toàn N+1 khoảng 267 GB của cụm A-App). Điểm nghẽn là **lưu trữ**: SAN không còn chỗ an toàn cho workload khách hàng mới, nên WFM PROD (mọi phương án) phải nằm trên **SSD local của host**.
@@ -112,4 +114,5 @@ Rủi ro nghiệp vụ gắn với kết nối PROD: khi WFM ngừng (A, hoặc 
 - **Pha 2 (HA):** thêm `db-02` (.23), `app-02` (.26), `witness-01` (.25), NFS `config_trains`, Redis Sentinel; test failover (tắt `db-01`, tắt Redis chính, tắt `app-01`) theo HD mục 19.
 
 ## Lịch sử
+- 2026-12-11 10:37: Đăng chốt phương án B.
 - 2026-12-11: soạn theo yêu cầu Đăng (vai si-architect). Chỉ đọc vault, chưa đọc lại vCenter, chưa đổi gì.

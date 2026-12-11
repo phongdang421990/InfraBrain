@@ -1,6 +1,6 @@
 ---
 type: incident
-status: mitigated
+status: resolved
 updated: 2026-12-10
 customer: Heineken
 systems: [ecs-ssoapp01-51 192.168.182.51, ecs-ssoelastic-61 192.168.182.61, ecs-mongodb01-51 192.168.90.51, ecs-lcmapp01-51 192.168.188.51]
@@ -114,7 +114,12 @@ Hỏi nhanh: nội dung 1 email (che link/mật khẩu) có ghi tên user đư�
 - 10/12 11:28 và 12:52: đăng nhập AICC bị `ABORT: unit not found for user.UnitId=` (UnitId rỗng) với userId=2 → còn user thiếu đơn vị sau vụ xoá dữ liệu 09/12; khớp loại lỗi null của job gửi mail.
 - Action 61 / module 85 "Gửi mail thành công" ngày 10/12: 08:44, 09:25, 10:30, 11:33, 11:34.
 
-## Hướng xử lý
+## Nguyên nhân gốc (đọc code sso-service v3.2.2, 2026-12-11) — đã xác minh bằng code + stack trace
+- Admin reset mật khẩu user → `AppUserService.ResetPassword` enqueue `SendMailResetPassword(..., email AdminUnit)` → **mail gửi về admin doanh nghiệp theo thiết kế**, mỗi dịch vụ của user một mail.
+- Bản 3.2.0: dịch vụ không có `EmailTemplateSystemTypes` tương ứng → `emailType` null → NullReference ở truy vấn template (stack `AccountService.cs:2407`) **sau khi mail LCM đã gửi** → Hangfire retry → mail LCM lặp.
+- 3.2.2 bỏ qua dịch vụ thiếu template (ghi action log) → hết lặp. Đã lên 3.2.2 ngày 11/12 (Đăng: "đã làm xong").
+- Việc còn lại: seed template còn thiếu để dịch vụ đó có mail; dữ liệu user thiếu UnitId (Kiệt).
+
 1. Ngay: nếu là MemoryStorage → **recycle app pool IAM** là xoá hết job đang retry (change, qua CR). Nếu là SQL Server → xoá job trong DB Hangfire (CR).
 2. Ngắn hạn: dữ liệu đã sửa (Kiệt) → test reset 1 user, xem log không còn `Failed to process the job`.
 3. Dứt điểm: upgrade SSO 3.2.0 → 3.2.2 (CR riêng).

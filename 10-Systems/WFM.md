@@ -46,7 +46,7 @@ WFM **không nằm trên luồng thoại**, chỉ đọc dữ liệu từ PCCE: 
 | Môi trường | Máy | Trạng thái |
 |---|---|---|
 | UAT VTB | VM `UAT_WFM_172.31.245.120` (hostname `uat-wfm`)<br>• [[FHN01]], host .26, VLAN 245<br>• Ubuntu 24.04.5, Docker 29.10.1 | • VM xong ngày 03–04/12.<br>• Pha P của CR-WFM-APP (04–05/12): PostgreSQL 16.16, Redis 7, HAProxy 3.2 chạy bằng Docker Compose ở `/opt/wfm`; đã dựng image WFM.<br>• Ứng dụng chưa chạy, chờ pha A |
-| PROD VTB | Chưa có. Port group `PCCE3-WFM` (VLAN 289) đã dành sẵn | [[open-questions]] #122 |
+| PROD VTB | Chưa có. Port group `PCCE3-WFM` (VLAN 289) đã dành sẵn. **Đăng chốt 11/12: mô hình B HA-ready** (pha 1 `db-01` .22 + `app-01` .24 trên SSD local; pha 2 thêm `db-02`, `app-02`, `witness-01`), [[2026-12-11-wfm-prod-ha-vs-standalone-duytan]] | [[open-questions]] #122, #166, #167 |
 
 ## Phụ thuộc (UAT)
 - **PCCE UAT:**

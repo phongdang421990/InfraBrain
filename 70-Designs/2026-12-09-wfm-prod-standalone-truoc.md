@@ -9,6 +9,8 @@ tags: [design, wfm, vietinbank, prod, standalone, ha]
 - Yêu cầu: anh Thanh (email 09/12 09:49) "em triển khai luôn pdt nhé". Đăng hỏi 09/12: triển khai standalone trước rồi mở rộng HA sau được không.
 - Liên quan: [[WFM]] · [[VietinBank]] · [[FHN01]] · [[2026-12-04-wfm-review-huong-dan-trien-khai]] §5 · [[2026-12-09-wfm-danh-gia-ram-uat]] · [[open-questions]] #122, #147
 
+> **Thay thế một phần (11/12):** Đăng chốt phương án B HA-ready ([[2026-12-11-wfm-prod-ha-vs-standalone-duytan]]): DB dựng Patroni 1 node từ đầu, không dùng đường `pg_dump` sang Patroni như bảng dưới.
+
 ## Trả lời: được, với điều kiện thiết kế từ đầu cho HA
 | Hạng mục | Làm ngay ở Standalone | Khi lên HA |
 |---|---|---|
