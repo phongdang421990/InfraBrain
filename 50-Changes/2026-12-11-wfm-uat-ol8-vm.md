@@ -180,7 +180,8 @@ Power Off rồi **Delete from Disk** đúng 2 VM `UAT_WFM_App01_172.31.245.121`,
 - [ ] Guest OS khai trong vCenter là "Other Linux (64-bit)" theo template; đổi sang Oracle Linux nếu ESXi 6.5 có mục phù hợp (không bắt buộc).
 - [x] **Bước 8:** Đăng xác nhận 4 mật khẩu (root và `baseuser` của `app-01`, `db-01`) đã lưu password manager (chat 11/12).
 - [ ] Báo anh QuangBA (Claude soạn nháp, Đăng gửi): IP, hostname, cách nhận tài khoản; nhắc SSH đang cho root login và mật khẩu (như template), anh Quang siết lại khi cài (key, `PermitRootLogin no`).
-- [ ] Template mới từ app-01 sau khi anh Quang `dnf update` xong, xoá template cũ `Ol8.10-update-12012026`, giữ mật khẩu root app-01 (Đăng chốt 11/12): [[2026-12-11-ol8-template-moi]] (nháp, chờ G1–G3).
+- [x] Template mới `Ol8.10-update-11122026` từ app-01 sau khi anh Quang `dnf update` xong, đã xóa template cũ `Ol8.10-update-12012026` (11/12 17:15), giữ mật khẩu root app-01: [[2026-12-11-ol8-template-moi]].
+- [ ] app-01 đã cài kernel 4.18.0-553.193.1 nhưng vẫn chạy 553.89.1 (`NEEDS_REBOOT`). Việc reboot để anh Quang quyết.
 - [ ] Mỗi VM còn `/root/x.sh` (file tạm chứa khối lệnh cuối cùng, không có secret) và `/.autorelabel` (vô hại vì SELinux Disabled). Anh Quang hoặc Đăng tự xoá khi tiện.
 - [ ] `dnf repolist` chỉ liệt kê repo; chưa thử tải gói qua Internet/proxy (anh Quang kiểm khi `dnf update`).
 
