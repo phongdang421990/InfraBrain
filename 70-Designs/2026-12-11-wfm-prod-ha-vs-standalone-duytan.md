@@ -8,7 +8,7 @@ tags: [design, wfm, vietinbank, prod, ha, standalone, capacity, fhn01]
 
 - **Yêu cầu:** Đăng 11/12: đánh giá mô hình WFM HA và standalone có khả năng mở lên HA, chủ yếu theo tài nguyên Duy Tân, để triển khai kết nối PCCE PROD trên Duy Tân.
 - **Nguồn:** [[2026-12-03-resource-HN-DuyTan-PVB]] (vCenter 03/12); [[FHN01]] (host, datastore local, port group, live 03–04/12); CR-SWAP-LOCAL [[2026-12-04-chuyen-swap-ra-local-FHN01]] (bảng local từng host, live 04/12); HD AI-WFM 1.0 §4, §7–8 (`90-Raw/ingested/2026-12-04/`); [[2026-12-09-wfm-prod-standalone-truoc]]; [[2026-12-09-wfm-danh-gia-ram-uat]]; [[WFM]].
-- **Giới hạn:** số tài nguyên là số đọc 03–04/12, **chưa đọc lại vCenter hôm nay**. Kiểm lại live (chỉ đọc) trước khi soạn CR.
+- **Giới hạn:** số tài nguyên là số đọc 03–04/12, đã kiểm lại live 11/12 (§2).
 - **Liên quan:** [[WFM]] · [[VietinBank]] · [[FHN01]] · [[open-questions]] #122, #147, #166, #167
 
 > **Quyết định (Đăng chốt 11/12/2026 10:37, chat):** triển khai **phương án B (HA-ready)**. Pha 1: `db-01` + `app-01`; pha 2 thêm `db-02`, `app-02`, `witness-01`. Còn mở: #166, #167, mốc pha 2, rủi ro standalone pha 1 cần anh Thanh/anh Phong chấp nhận.
@@ -41,7 +41,14 @@ tags: [design, wfm, vietinbank, prod, ha, standalone, capacity, fhn01]
 | .25 R650xs | SvrApp.05, RAID5 **HDD** | 2.389 GiB | 2.307 GiB | khoảng 100 GB | Chỉ `witness-01` (nhẹ); không đặt DB trên HDD |
 | .26 R640 | SvrApp.06, RAID1 SSD | 390 GiB | 142 GiB | khoảng 107 GB | `app-02` (đang có WFM UAT 32 GB) |
 
-RAM ước = tổng × (1 − % dùng ngày 04/12); cần đọc lại live.
+RAM ước = tổng × (1 − % dùng ngày 04/12).
+
+**Kiểm lại live 11/12/2026 ~10:45** (vSphere Client `vcsa.ccxbasebs.com`, tài khoản `dangtp@ccxbasebs.com`, Chrome, chỉ đọc; tab Hosts, Datastores, port group `PCCE3-WFM` › Hosts):
+- RAM host không đổi so với 04/12: .21 79%, .22 71%, .23 70%, .24 62%, .25 74%, .26 72%. CPU .21–.23 khoảng 31–34%, .24–.26 9–20%.
+- Local: SvrApp.01 433,22 GB · SvrApp.02 738,68 / 885,75 GB · SvrApp.03 471,44 / 885,75 GB (VMFS 6) · SvrApp.04 391,73 GB · SvrApp.05 2,55 TB (HDD) · SvrApp.06 380,58 GB. CR-SWAP-LOCAL chưa chạy.
+- SAN: Cust_SAN.BK còn 5,75 / 49,53 TB (88,4%), Cust_SVR.01 còn 2,1 / 15 TB (86%), Infra_SVR.01 còn 1,52 TB.
+- Port group `PCCE3-WFM`: 0 VM, có trên **.22, .23, .24, .25, .26**; **.21 không có**. Khớp bố trí §4 (không dùng .21).
+- → Bố trí §4 **giữ nguyên**: `db-01` .22, `app-01` .24 (pha 1); `db-02` .23, `app-02` .26, `witness-01` .25 (pha 2).
 
 ## 3. So sánh phương án
 | | A. Standalone 1 VM | **B. HA-ready (khuyến nghị)** | C. HA đầy đủ ngay |
@@ -87,7 +94,7 @@ flowchart LR
 ```
 - Hai bản cùng tầng trên 2 host khác nhau (HD L127). DRS OFF nên vị trí giữ nguyên, không cần rule anti-affinity; ghi vị trí vào note để không ai vMotion gộp lại.
 - Tổng RAM pha 2: khoảng 100 GB. Sau khi thêm, cụm A-App khoảng 75% RAM (1.620 / 2.171 GB) [SL].
-- Kiểm host thiếu port group `PCCE3-WFM` trước khi chốt vị trí.
+- Port group `PCCE3-WFM` có trên .22–.26, không có trên .21 (live 11/12).
 
 ## 5. Kết nối PCCE PROD (chung cho mọi phương án)
 | Hạng mục | Cần | Ghi chú |
@@ -106,7 +113,7 @@ Rủi ro nghiệp vụ gắn với kết nối PROD: khi WFM ngừng (A, hoặc 
 2. **Ngoại lệ chính sách 24/11 "không đặt DB production trên local"** (#166): đề xuất chấp nhận cho WFM vì có 2 bản DB đồng bộ trên 2 host + backup ra NAS. Với A thì ngoại lệ yếu hơn (1 bản duy nhất trên local).
 3. **Xung đột CR-SWAP-LOCAL** (#167): CR này dự tính dùng local cho swap. Chốt host WFM trước, rồi CR-SWAP-LOCAL giữ swap ở SAN cho host đặt `db-02` (hoặc giảm data disk DB).
 4. Dọn WFM UAT trên .26 xuống 16 GB (CR riêng) trước khi đặt `app-02` lên .26.
-5. Đọc lại vCenter live (RAM từng host, local, port group VLAN 289).
+5. ~~Đọc lại vCenter live~~: xong 11/12, bố trí giữ nguyên.
 
 ## 7. Theo pha (B)
 - **Pha 0 (hạ tầng, không chờ tag app):** IP, DNS, chứng chỉ, rule FG, tài khoản HDS/Finesse PROD; CR-WFM-PROD-VM dựng `db-01` (.22) + `app-01` (.24).
@@ -115,4 +122,5 @@ Rủi ro nghiệp vụ gắn với kết nối PROD: khi WFM ngừng (A, hoặc 
 
 ## Lịch sử
 - 2026-12-11 10:37: Đăng chốt phương án B.
+- 2026-12-11 ~10:45: kiểm lại vCenter Duy Tân live, bố trí giữ nguyên.
 - 2026-12-11: soạn theo yêu cầu Đăng (vai si-architect). Chỉ đọc vault, chưa đọc lại vCenter, chưa đổi gì.

@@ -182,7 +182,7 @@ Nguồn: vCenter (data service + datastore browser, chỉ đọc), Unisphere RES
     - SvrApp.04-Local.01 trên .24 đã có dữ liệu (còn 391,73 / 439 GB).
   - **Port group:**
     - `PCCE3_UAT` (VLAN 245): nằm trên vSwitch1 của cả 6 host A-App, có 42 VM. Uplink 1000 Full: .26 là vmnic1 + vmnic7; .21 là vmnic1 + vmnic3.
-    - `PCCE3-WFM` (VLAN 289): có trên 5 host, **0 VM**.
+    - `PCCE3-WFM` (VLAN 289): có trên 5 host, **0 VM**. Live 11/12: 5 host là .22–.26 (**.21 không có**), vẫn 0 VM.
   - **PCCE UAT:**
     - Domain UAT là **`pcce3uat.com`** (theo PTR).
     - `UAT_AWDS_172.31.245.53`: TCP 1433 mở.
