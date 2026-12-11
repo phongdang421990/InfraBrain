@@ -23,7 +23,7 @@ tags: [customer, bank]
 | Hạng mục | Chi tiết | Nguồn |
 |---|---|---|
 | Site chính | [[FHN01]] (Duy Tân): PCCE3 PROD, 2 host PCCE Cluster03 10.179.110.45 / .47 (BE7H-M5, ESXi 6.5, local disk) | [2N] x11 + rack + BG |
-| Dải mạng | 172.31.0.0/16; DNS PROD 172.31.253.51; VoiceGW 172.31.70.11 + PCCE3-VGW-01/02 | [1N] x18 + x14 |
+| Dải mạng | 172.31.0.0/16; **domain PROD `pcce3basebs.com`** (`pcce3-ad01.pcce3basebs.com` = .253.51, nslookup Đăng chạy 11/12); DNS PROD 172.31.253.51 (+ .52 `PCCE3-AD02`); NTP `PCCE3-NTP01` 172.31.253.53 (theo tên VM); WFM VLAN 289 = 172.31.189.0/24; VoiceGW 172.31.70.11 + PCCE3-VGW-01/02 | [1N] x18 + x14 |
 | Thành phần | PCCE (BE7K side A/B), Calabrio, CRM / uCRM v4 (App 172.31.185.51, DB 90.51–53), LCM (DB 90.81–83), SSO 184.53 / .54, MID / Ibox (DB 90.91 / .92), CTI, NLB, Voiceportal, RemoteGW (pcce3basebs.com), Video call, Recording, WFM, Report, replicate AW-HDS / Nifi / DB | [1N] x18 FDCHN-VTB-Prod + x08 |
 | UAT | 172.31.245.0/24 (AD .20, GW .1), đặt tại Duy Tân | [2N] x18 Domain + nhóm sheet |
 | uCRM v5 (live 2026-11-24) | `VTB_uCRMv5_App01_172.31.185.80` (OL7, 8 vCPU / 8 GB / 60 GB, host .21; 09/12 thêm disk 2 150 GB trên Cust_SAN.BK để lưu hình ảnh, [[2026-12-09-them-disk-100G-vtb-ucrmv5-app01]]) + `VTB_uCRMv5_DB01_172.31.90.101` (OL7, 8 vCPU / 16 GB / 600 GB, host .22), đều ở FHN01 A-App Cluster (**không HA**). Đang đánh giá phương án HA với App-2 + Patroni ở PVB: xem [[2026-11-24-ket-noi-FHN01-FHN02-app-db]] | [Live] vCenter Duy Tân |
