@@ -1,7 +1,7 @@
 ---
 type: site
 status: unverified
-updated: 2026-12-05
+updated: 2026-12-11
 tags: [site, fpt, hanoi, basebs, pcce3]
 ---
 # FHN01 — FPT Duy Tân, Hà Nội (rack CG3-i5)
@@ -208,6 +208,12 @@ Nguồn: vCenter (data service + datastore browser, chỉ đọc), Unisphere RES
     - Ứng dụng [[WFM]]: chưa cài. Theo CR-WFM-APP [[2026-12-04-wfm-uat-vtb-app]] (nháp 04/12):
       - Docker Compose gồm HAProxy (publish 80/443), API, FE, PostgreSQL 16, Redis 7;
       - network `front` 172.19.10.0/24; network `back` 172.19.11.0/24 (internal).
+  - **WFM UAT bản 2: 2 VM Oracle Linux 8.10** (11/12, CR-WFM-UAT2-VM [[2026-12-11-wfm-uat-ol8-vm]]; sizing theo tài liệu anh Thanh; bàn giao anh QuangBA) [Live vCenter + Web Console]:
+    - `UAT_WFM_DB01_172.31.245.122` (vm-1098): host .25, SvrApp.05-Local.01, 8 vCPU / 32 GB (shares Low), đĩa 100 GB + **400 GB Thin chưa phân vùng** (`sdb`, anh Quang mount), NIC E1000 `PCCE3_UAT` MAC `00:50:56:ad:1e:44`. Hostname `uat-wfm-db01.pcce3uat.com`, IP 172.31.245.122/24.
+    - `UAT_WFM_App01_172.31.245.121` (vm-1099): host .26, SvrApp.06-Local.01, 8 vCPU / 16 GB (shares Low), đĩa 100 GB, NIC E1000 `PCCE3_UAT` MAC `00:50:56:ad:df:c2`. Hostname `uat-wfm-app01.pcce3uat.com`, IP 172.31.245.121/24.
+    - Chung: clone từ template `Ol8.10-update-12012026`, kernel 4.18.0-553.89.1.el8_10, `/` xfs 96 GB (LVM `ol`), swap 4 GB, SELinux Disabled, firewalld active; GW .1, DNS/NTP .20 (chrony đồng bộ `uat-ad`), TZ Asia/Ho_Chi_Minh. Root reset qua `rd.break`; root và `baseuser` (wheel) mang mật khẩu mới Đăng đặt (lưu password manager). SSH mật khẩu bật, root login bật (như template).
+    - Từ `app-01` (11/12 15:55): GitLab 10.189.120.23 HTTPS 302; HDS .53:1433, Finesse .56:8445/5223, `db-01`:22 đều mở.
+    - Chưa có bản ghi DNS A/PTR cho 2 tên mới. `UAT_WFM_172.31.245.120` (Ubuntu, bản 1) vẫn chạy, chờ CR xoá sau khi bản mới ổn.
 
 ## Resource live 2026-12-03 (báo cáo giám đốc)
 Nguồn: vSphere Client chỉ đọc, khoảng 13:55–14:05, phiên `tinn@ccxbasebs.com`. Báo cáo: [[2026-12-03-resource-HN-DuyTan-PVB]].

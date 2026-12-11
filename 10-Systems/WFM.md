@@ -4,7 +4,7 @@ status: unverified
 site: "[[FHN01]]"
 customer: "[[VietinBank]]"
 group: Contact Center
-updated: 2026-12-05
+updated: 2026-12-11
 tags: [system, wfm, pcce, contact-center, vietinbank, uat]
 ---
 # AI-WFM (Workforce Management)
@@ -46,6 +46,7 @@ WFM **không nằm trên luồng thoại**, chỉ đọc dữ liệu từ PCCE: 
 | Môi trường | Máy | Trạng thái |
 |---|---|---|
 | UAT VTB | VM `UAT_WFM_172.31.245.120` (hostname `uat-wfm`)<br>• [[FHN01]], host .26, VLAN 245<br>• Ubuntu 24.04.5, Docker 29.10.1 | • VM xong ngày 03–04/12.<br>• Pha P của CR-WFM-APP (04–05/12): PostgreSQL 16.16, Redis 7, HAProxy 3.2 chạy bằng Docker Compose ở `/opt/wfm`; đã dựng image WFM.<br>• Ứng dụng chưa chạy, chờ pha A |
+| UAT VTB (bản 2, OL 8.10) | `UAT_WFM_App01_172.31.245.121` (`uat-wfm-app01`, 8 vCPU / 16 GB / 100 GB, host .26) và `UAT_WFM_DB01_172.31.245.122` (`uat-wfm-db01`, 8 vCPU / 32 GB / 100 + 400 GB, host .25)<br>• [[FHN01]], VLAN 245<br>• Oracle Linux 8.10 từ template | • Cấp xong 11/12 theo CR-WFM-UAT2-VM [[2026-12-11-wfm-uat-ol8-vm]], sizing theo tài liệu anh Thanh.<br>• Bàn giao anh QuangBA tự cài (PostgreSQL/Redis/.NET/nginx, mount đĩa 400 GB).<br>• Luồng từ app-01 tới GitLab, HDS, Finesse, db-01 đạt (11/12 15:55) |
 | PROD VTB | Chưa có. Port group `PCCE3-WFM` (VLAN 289) đã dành sẵn. **Đăng chốt 11/12: mô hình B HA-ready** (pha 1 `db-01` .22 + `app-01` .24 trên SSD local; pha 2 thêm `db-02`, `app-02`, `witness-01`), [[2026-12-11-wfm-prod-ha-vs-standalone-duytan]] | [[open-questions]] #122, #166, #167 |
 
 ## Phụ thuộc (UAT)
@@ -83,3 +84,4 @@ WFM **không nằm trên luồng thoại**, chỉ đọc dữ liệu từ PCCE: 
 - 2026-12-04: Đăng chốt tự cài theo tài liệu, ghim commit BE/FE/DB, tự dựng image trên VM (CR-WFM-APP rev 3).
 - 2026-12-05: pha P của CR-WFM-APP. Ngày 04/12 dựng nền PostgreSQL 16.16, Redis 7, HAProxy 3.2 trên `uat-wfm`; ngày 05/12 dựng image BE, FE đúng commit (G1 đạt) và kiểm luật `/health` của HAProxy (P7 đạt). Đối chiếu CA UAT trên `uat-ad` (P-1) rồi tạo `ca-bundle.crt` cho container `api` (P4b, 10:22): pha P xong.
 - 2026-12-11: đánh giá PROD HA vs standalone theo tài nguyên Duy Tân: [[2026-12-11-wfm-prod-ha-vs-standalone-duytan]] (khuyến nghị HA-ready, DB trên SSD local).
+- 2026-12-11: cấp 2 VM UAT bản 2 (app-01 .121, db-01 .122, Oracle Linux 8.10) cho anh QuangBA: [[2026-12-11-wfm-uat-ol8-vm]].

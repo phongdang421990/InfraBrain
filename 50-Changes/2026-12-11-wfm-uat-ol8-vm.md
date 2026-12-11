@@ -1,6 +1,6 @@
 ---
 type: change
-status: approved
+status: done
 risk: Thấp (chỉ tạo 2 VM mới từ template, không đổi host/vSwitch/FortiGate, không đụng uat-wfm đang chạy)
 window: "Giờ hành chính. Không gián đoạn dịch vụ nào"
 systems: [WFM UAT 2 VM (mới), ESXi 10.179.110.25, ESXi 10.179.110.26, SvrApp.05-Local.01, SvrApp.06-Local.01, port group PCCE3_UAT (VLAN 245), template Ol8.10-update-12012026]
@@ -178,6 +178,10 @@ Power Off rồi **Delete from Disk** đúng 2 VM `UAT_WFM_App01_172.31.245.121`,
 - [ ] Tài khoản HDS `wfmuser2` và supervisor Finesse `80090` dùng lại được; chuyển tenant/cấu hình (31 user UCRMV4, Tuân thủ) sang bản mới.
 - [ ] Sau khi bản mới chạy ổn: CR tắt và xoá `UAT_WFM_172.31.245.120`; thu hồi chứng chỉ cấp nhầm cho `Administrator` (khoá nằm trên VM đó).
 - [ ] Guest OS khai trong vCenter là "Other Linux (64-bit)" theo template; đổi sang Oracle Linux nếu ESXi 6.5 có mục phù hợp (không bắt buộc).
+- [x] **Bước 8:** Đăng xác nhận 4 mật khẩu (root và `baseuser` của `app-01`, `db-01`) đã lưu password manager (chat 11/12).
+- [ ] Báo anh QuangBA (Claude soạn nháp, Đăng gửi): IP, hostname, cách nhận tài khoản; nhắc SSH đang cho root login và mật khẩu (như template), anh Quang siết lại khi cài (key, `PermitRootLogin no`).
+- [ ] Mỗi VM còn `/root/x.sh` (file tạm chứa khối lệnh cuối cùng, không có secret) và `/.autorelabel` (vô hại vì SELinux Disabled). Anh Quang hoặc Đăng tự xoá khi tiện.
+- [ ] `dnf repolist` chỉ liệt kê repo; chưa thử tải gói qua Internet/proxy (anh Quang kiểm khi `dnf update`).
 
 ## Phê duyệt
 - Mã duyệt: **"DUYỆT CR-WFM-UAT2-VM"**
@@ -205,3 +209,16 @@ Power Off rồi **Delete from Disk** đúng 2 VM `UAT_WFM_App01_172.31.245.121`,
 | 6 (db-01) | 11/12 15:42–15:45 | Khối N: `nmcli con mod ens32` (file kiểm bằng `cat`), `con show`: manual, 172.31.245.122/24, GW .1, DNS .20, search pcce3uat.com, ipv6 disabled, autoconnect yes, interface ens32. vCenter: NIC (MAC 00:50:56:ad:1e:44) tick Connected + Connect At Power On (Reconfigure 15:44:24 Completed). `nmcli con up ens32`: successfully activated; `ip -br a` ens32 UP 172.31.245.122/24; default via .1; ping .1 (0,13–0,18 ms) và .20 (0,23–0,52 ms) 0% loss; `getent hosts uat-awds.pcce3uat.com` → 172.31.245.53 | Đạt |
 | 6 (db-01) bổ sung | 11/12 15:45 | Từ máy trạm (VPN): ping 172.31.245.122 trả lời; TCP 22 mở | Đạt |
 | 7 (db-01) | 11/12 15:46–15:47 | Khối T (file kiểm bằng `cat`; thêm dòng chỉ đặt timezone khi chưa đúng, như CR ghi): backup `/etc/chrony.conf.bak-cr`; comment pool/server cũ; `server 172.31.245.20 iburst`. `chronyc sources`: `^* uat-ad.pcce3uat.com` stratum 3, Reach 17; tracking: System time 0.000000005 s slow, Leap status Normal; Time zone Asia/Ho_Chi_Minh (+07); System clock synchronized: yes | Đạt |
+| 3a (app-01) | 11/12 15:48 | Power On app-01 (vm-1099). **Bỏ qua bước thử mật khẩu anh Tín**: app-01 clone cùng template với db-01, mật khẩu đó đã sai 2 lần trên db-01 → chuyển thẳng 3a-R (Claude tự quyết, báo Đăng) | Bỏ qua → 3a-R |
+| 3a-R (app-01) | 11/12 15:49 | Web Console: Send Ctrl+Alt+Delete (VM mới bật, chưa có dịch vụ) → GRUB, `e`, thêm ` rd.break` cuối dòng linux, F10 → `switch_root:/#`; `mount -o remount,rw /sysroot`; `chroot /sysroot`; `touch /.autorelabel; passwd root`; Đăng gõ mật khẩu → "all authentication tokens updated successfully"; `exit` ×2, VM boot lại tới `oracle-temp login:` | Đạt |
+| 3a-R (app-01) ghi chú | 11/12 15:49 | Sự cố nhỏ ở màn hình login: lần gõ `root` đầu tiên của Claude đã vào nhưng ảnh chụp chưa cập nhật, nên Claude gõ `root` lần nữa và chuỗi này rơi vào ô Password → 1 lần "Login incorrect" (không phải mật khẩu thật, không lộ secret). Đã gõ lại `root`; Đăng đăng nhập root thành công | Ghi nhận |
+| 3b (app-01) | 11/12 15:50 | Khối S: Oracle Linux Server release 8.10, kernel 4.18.0-553.89.1.el8_10; sda 100G (sda1 1G xfs /boot, sda2 59G LVM2_member → ol-root 55G xfs, ol-swap 4G), sr0 1024M; VG ol 1 PV /dev/sda2, VFree 0; `df` / 56G dùng 5,1G; ens32 DOWN (NIC chưa cắm), connection `ens32`; hostname oracle-temp; chronyd/firewalld/sshd active; SELinux Disabled; có /usr/bin/growpart. Khối U: user shell = root, baseuser (1000, wheel); không có thư mục .ssh, không authorized_keys; sudoers.d trống; sshd PermitRootLogin yes, PubkeyAuthentication yes, PasswordAuthentication yes; repo oracle-epel/oracle-linux/uek/virt-ol8; không crontab root; /etc/cron.d chỉ 0hourly → giống db-01, không cần U-FIX | Đạt |
+| 4 (app-01) | 11/12 15:50 | Khối ID (file kiểm bằng `cat`): hostname uat-wfm-app01.pcce3uat.com; machine-id mới 210604061fd44f9880abcf97a974ae88 (khác db-01); ssh-keygen sinh RSA/DSA/ECDSA/ED25519; sshd restart | Đạt |
+| 5 (app-01) | 11/12 15:51 | Khối G rev 2 (file kiểm bằng `cat`): growpart CHANGED sda2 123729920 → 207615967 sector; pvresize 1 PV; ol/root 55,04 → 95,04 GiB; xfs data blocks 14428160 → 24913920; `lsblk` sda2 99G, ol-root 95G, ol-swap 4G; `df -hT /` xfs 96G, dùng 5,4G (6%) | Đạt |
+| 3c (app-01) | 11/12 15:51 | Đăng gõ `passwd baseuser` → "all authentication tokens updated successfully". Không khoá baseuser (Đăng chọn) | Đạt |
+| 6 (app-01) | 11/12 15:52–15:54 | Khối N (file hiện bằng `cat` trước khi chạy): `con show` manual, 172.31.245.121/24, GW .1, DNS .20, search pcce3uat.com, ipv6 disabled, autoconnect yes, ens32. vCenter: NIC (MAC 00:50:56:ad:df:c2) tick Connected + Connect At Power On (Reconfigure 15:53:41 Completed). `nmcli con up ens32` successfully activated; ens32 UP 172.31.245.121/24; default via .1; ping .1 và .20 0% loss; `getent hosts uat-awds.pcce3uat.com` → 172.31.245.53. Từ máy trạm: ping .121 trả lời, TCP 22 mở | Đạt |
+| 7 (app-01) | 11/12 15:54 | Khối T: md5 `/root/x.sh` = 4b4246dbb0bf7eb647425b946acc8ce8, khớp bản đã kiểm trên db-01. `^* uat-ad.pcce3uat.com` stratum 3 Reach 17; System time 0.000000043 s fast; Leap Normal; Asia/Ho_Chi_Minh (+07); synchronized yes | Đạt |
+| 9 (app-01) | 11/12 15:55 | Khối I (md5 `/root/x.sh` 8d67fa586a4f102244de71ba1713a4b7 khớp bản soạn): `gitlab 302` (GitLab 10.189.120.23 HTTPS tới được); 172.31.245.53:1433 OK (HDS); 172.31.245.56:8445 OK và :5223 OK (Finesse); 172.31.245.122:22 OK (app-01 → db-01). `dnf -q repolist`: ol8_UEKR7, ol8_appstream, ol8_baseos_latest, ol8_developer_EPEL (chỉ liệt kê repo đã cấu hình, chưa thử tải gói) | Đạt |
+| 10 (một phần) | 11/12 15:56 | Cập nhật [[FHN01]] (mục WFM UAT bản 2), [[WFM]] (dòng Instance + Lịch sử), `95-Agent-Logs/infra-sentinel.md`. Đăng xuất root ở cả 2 Web Console (hiện `uat-wfm-db01 login:`, `uat-wfm-app01 login:`), đóng 2 tab console. Nháp tin báo anh Quang đã đưa Đăng trong chat (Đăng tự gửi) | Đạt |
+| 8 | 11/12 15:56 | Đăng (chat): "Đã lưu" → 4 mật khẩu root/baseuser của 2 VM đã vào password manager | Đạt |
+| Đóng CR | 11/12 15:56 | Bước 0–10 đạt; `status: done`. Việc còn mở chuyển theo §6 (DNS A/PTR, gửi tin anh Quang, dọn file tạm, CR xoá .120 sau) | — |
