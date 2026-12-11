@@ -50,25 +50,43 @@ Lệch tài liệu, có lý do: tài liệu ghi OS "Ubuntu 24.04 hoặc RHEL 9",
 | Gate | Điều kiện | Ai | Trạng thái |
 |---|---|---|---|
 | G1. IP trống | FortiGate FHN1: `get system arp \| grep 172.31.245.12` không có .121, .122 | Đăng | Mở (ping, PTR, vCenter đã đạt 11/12) |
-| G2. Tài khoản template | Đăng có mật khẩu root (hoặc user sudo) của template `Ol8.10-update-12012026`, tự gõ ở console | Đăng | Mở |
+| G2. Tài khoản template | Không ai có mật khẩu root template. **Đăng chốt 11/12:** dùng template, reset root trên bản clone bằng `rd.break` (Khối R); template giữ nguyên. Đăng tự gõ mật khẩu mới, 2 VM khác nhau, lưu password manager | Đăng | **Đạt** (quyết định 11/12) |
 | G3. Phân vai | Anh Quang nhận 2 VM sau bước 9, tự cài phần mềm | Đăng / anh Quang | Mở (chờ họp với anh Thanh) |
 
 ## 4. Các bước
-Claude thao tác vCenter qua Chrome trong phiên Đăng đã đăng nhập. Console VM: Đăng tự đăng nhập root; Claude gõ các lệnh dưới đây (không có secret). Mỗi bước chạy cho từng VM, xong VM này mới sang VM kia.
+Claude thao tác vCenter qua Chrome trong phiên Đăng đã đăng nhập. Console VM: Claude thao tác GRUB và gõ lệnh ở Khối R; **lệnh `passwd` do Đăng tự gõ mật khẩu**; sau đó Đăng tự đăng nhập root, Claude gõ các khối còn lại (không có secret). Mỗi bước chạy cho từng VM, xong VM này mới sang VM kia.
 
 | # | Việc | Verify (mong đợi) | Rollback |
 |---|---|---|---|
 | 0 (5') | Chỉ đọc: kiểm lại RAM .25/.26, datastore trống, vCenter Search tên/IP mới; Đăng chạy G1 | .25 còn ≥ 60 GB RAM, .26 ≥ 40 GB; Search rỗng; G1 rỗng | — |
 | 1 (10') | Template → **Clone to Virtual Machine**: tên, folder, host, datastore theo §2, disk format **Thin**, **không** customize guest, **không** power on | Task Clone Completed; VM ở đúng host/datastore | Delete from Disk **đúng tên VM** |
 | 2 (10') | **Edit Settings** VM vừa clone: CPU 8 (Cores per Socket 8), RAM theo §2, Shares Low (CPU, RAM); Hard disk 1 = 100 GB; `db-01` thêm Hard disk 400 GB Thin; NIC `PCCE3_UAT`, bỏ tick Connected và Connect At Power On; Notes theo §2 | Summary đúng §2 | Sửa lại hoặc Delete from Disk |
-| 3 (5') | Power On, mở Web Console; Đăng đăng nhập root. **Khối S** (chỉ đọc, bên dưới) | OL 8.10; NIC chưa có link; thấy đĩa 100 GB (`db-01` thêm đĩa 400 GB trống) | Power Off |
+| 3a (15') | Mở Web Console **trước**, rồi Power On; bắt màn hình GRUB, chạy **Khối R** (reset root). Lần boot tiếp theo SELinux relabel tự chạy rồi reboot 1 lần | Đăng nhập root bằng mật khẩu mới được | Power Off, Delete from Disk, clone lại. GRUB có mật khẩu hoặc đĩa LUKS → dùng nhánh rescue ở Khối R |
+| 3b (10') | Đăng đăng nhập root. **Khối S** và **Khối U** (chỉ đọc) | OL 8.10; NIC chưa có link; đĩa 100 GB (`db-01` thêm 400 GB trống); danh sách user/key/sudo/repo ghi vào Kết quả | Power Off |
+| 3c (5') | Chỉ khi Khối U thấy `authorized_keys` hoặc user lạ: **Khối U-FIX** (đổi tên file key thành `.bak-cr`, khoá user lạ bằng `usermod -L`, không xoá). Claude báo danh sách, Đăng xác nhận trong chat trước khi chạy | Khối U chạy lại không còn key/user lạ hoạt động | `mv` ngược `.bak-cr`; `usermod -U` |
 | 4 (10') | **Khối ID**: đổi hostname, sinh lại `machine-id` và SSH host key | `hostnamectl` đúng tên; `/etc/machine-id` khác template; 3 key mới trong `/etc/ssh` | Power Off, Delete from Disk |
 | 5 (10') | **Khối G**: nới phân vùng và LV root lên hết 100 GB. Khối tự dừng nếu bố cục đĩa không như Khối S cho thấy | `df -h /` khoảng 96–98 GB | Không lùi được việc nới; nếu lỗi: Delete from Disk, clone lại |
 | 6 (10') | **Khối N** (IP tĩnh). Xong mới tick **Connected** trên vCenter | `ip -br a` đúng IP; ping GW .1 và DNS .20; `getent hosts uat-awds.pcce3uat.com` ra .53 | Bỏ tick Connected; `nmcli con mod … ipv4.method auto` |
 | 7 (5') | **Khối T** (chrony về .20) | `chronyc tracking`: Leap status Normal, offset < 1 s | Khôi phục `/etc/chrony.conf.bak-cr` |
-| 8 (5') | Đăng tự đổi mật khẩu root (`passwd`): clone mang mật khẩu của template; 2 VM dùng 2 mật khẩu khác nhau, lưu password manager | Đăng xác nhận | — |
+| 8 (2') | Đăng xác nhận mật khẩu root 2 VM đã lưu password manager (đặt ở bước 3a) | Đăng xác nhận | — |
 | 9 (5') | **Khối I** (chỉ đọc, kiểm luồng cho anh Quang) | In mã/OK cho GitLab, HDS, Finesse, db-01 từ app-01 | — |
 | 10 | Ghi kết quả, cập nhật [[FHN01]], [[WFM]]; báo anh Quang IP + cách nhận tài khoản | — | — |
+
+### Khối R (reset root trên bản clone, OL 8)
+1. Web Console: khi menu GRUB hiện, chọn kernel mặc định, bấm `e`.
+2. Dòng bắt đầu bằng `linux`: xuống cuối dòng, thêm ` rd.break` (nếu có `rhgb quiet` thì giữ nguyên). Bấm Ctrl+X.
+3. Tại dấu nhắc `switch_root:/#`:
+```bash
+mount -o remount,rw /sysroot
+chroot /sysroot
+passwd root          # Đăng tự gõ mật khẩu mới 2 lần
+touch /.autorelabel
+exit
+exit
+```
+4. VM boot tiếp, SELinux relabel (vài phút) rồi tự reboot. Đăng nhập root bằng mật khẩu mới.
+
+**Nhánh rescue** (GRUB đòi mật khẩu, hoặc không thấy menu GRUB): Power Off, gắn CD `[Infra_SVR.01] ISO-/OracleLinux-R8-U10-x86_64-boot.iso` (Connected, Connect At Power On), Force EFI/BIOS setup → boot CD → Troubleshooting → Rescue a Oracle Linux system → chọn 1 (Continue) → `chroot /mnt/sysroot` → `passwd root` (Đăng gõ) → `touch /.autorelabel` → `exit` → `reboot`; sau đó bỏ CD. Gặp LUKS (hỏi passphrase): **dừng**, bỏ template, sửa CR sang cài sạch.
 
 ### Khối S (chỉ đọc)
 ```bash
@@ -78,6 +96,21 @@ pvs; vgs; lvs; df -hT /
 ip -br a; nmcli -t -f NAME,DEVICE con show
 hostnamectl | head -3; systemctl is-active chronyd firewalld sshd; getenforce
 which growpart || echo NO_GROWPART
+```
+
+### Khối U (chỉ đọc: template có gì lạ)
+```bash
+awk -F: '$7 !~ /(nologin|false|sync|shutdown|halt)$/ {print $1,$3,$6,$7}' /etc/passwd
+ls -la /root/.ssh /home/*/.ssh 2>/dev/null; wc -l /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys 2>/dev/null
+grep -rv '^#' /etc/sudoers.d/ 2>/dev/null; getent group wheel
+sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|pubkeyauthentication) '
+dnf -q repolist 2>&1 | head; crontab -l 2>/dev/null; ls /etc/cron.d
+```
+
+### Khối U-FIX (chỉ chạy sau khi Đăng xác nhận danh sách)
+```bash
+F=<đường dẫn authorized_keys lạ>; mv "$F" "$F.bak-cr"
+U=<user lạ>; usermod -L "$U"; chage -E0 "$U"
 ```
 
 ### Khối ID
