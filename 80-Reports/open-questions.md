@@ -177,5 +177,7 @@ Các câu dưới đây được nạp ngày 2026-11-24 từ [[BaseBS-Infra-Mast
 | 163 | BVB "nâng cấp trước trên UAT" (Việt Anh 10/12) bằng cách nào: tự `npm install next@…` trên source 1.0.15 hay bản khác? Node version UAT/PROD? Giao diện UAT lỗi (chỉ hiện header + banner) có phải do cách build đó không | [[BVB-WebPortal-FE]] | Email Việt Anh 10/12 09:02; ảnh Lâm gửi 10/12 10:31 | Lâm hỏi Việt Anh | Mở | |
 | 164 | Đính chính với BVB: Next.js của wp-fe là 15.5.23 → 15.5.29, không phải 15.2.23 → 15.2.29 như email 07/12 và 09/12 | [[BVB-WebPortal-FE]] | package-lock (GitLab) vs email | Lâm | Mở | |
 | 165 | Đợt vá Next.js 15/12/2026 có ra bản 15.5.30 không? Nếu có, BVB quét lại sau ngày đó sẽ lại không đạt → cần 1.0.17 | [[BVB-WebPortal-FE]] | nextjs.org (thông báo 01/12) | Hải Hà / anh Kiệt | Mở | |
+| 166 | WFM PROD đặt DB trên SSD local của host A-App Duy Tân (SAN không còn chỗ) có được ngoại lệ chính sách 24/11 "không đặt DB production trên local" không? Đề xuất: chấp nhận khi có 2 bản Patroni đồng bộ trên 2 host + backup ra NAS | [[WFM]] / [[FHN01]] | [[2026-12-11-wfm-prod-ha-vs-standalone-duytan]] §6 | Đăng / anh Phong | Mở | |
+| 167 | CR-SWAP-LOCAL dùng local A-App cho swap; sau CR, .23 chỉ còn khoảng 221 GiB, không đủ cho `db-02` WFM. Giữ swap ở SAN cho host đặt DB WFM, hay giảm data disk DB? | [[FHN01]] / [[WFM]] | [[2026-12-04-chuyen-swap-ra-local-FHN01]]; [[2026-12-11-wfm-prod-ha-vs-standalone-duytan]] | Đăng | Mở | |
 
 Các mâu thuẫn K1–K9, K17–K19, K21–K26, K28–K30, K32 đã có hướng chốt (xem §7 báo cáo). Chúng chỉ cần xác nhận live, không cần hỏi thêm.

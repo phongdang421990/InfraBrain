@@ -82,3 +82,4 @@ WFM **không nằm trên luồng thoại**, chỉ đọc dữ liệu từ PCCE: 
 - 2026-12-04: đọc GitLab group `ai-wfm` qua Chrome của Đăng (nhánh, MR, tag, pipeline, registry, Dockerfile, CI), chỉ đọc.
 - 2026-12-04: Đăng chốt tự cài theo tài liệu, ghim commit BE/FE/DB, tự dựng image trên VM (CR-WFM-APP rev 3).
 - 2026-12-05: pha P của CR-WFM-APP. Ngày 04/12 dựng nền PostgreSQL 16.16, Redis 7, HAProxy 3.2 trên `uat-wfm`; ngày 05/12 dựng image BE, FE đúng commit (G1 đạt) và kiểm luật `/health` của HAProxy (P7 đạt). Đối chiếu CA UAT trên `uat-ad` (P-1) rồi tạo `ca-bundle.crt` cho container `api` (P4b, 10:22): pha P xong.
+- 2026-12-11: đánh giá PROD HA vs standalone theo tài nguyên Duy Tân: [[2026-12-11-wfm-prod-ha-vs-standalone-duytan]] (khuyến nghị HA-ready, DB trên SSD local).
