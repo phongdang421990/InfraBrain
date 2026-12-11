@@ -43,3 +43,4 @@ tags: [agent-log]
 | 2026-12-11 | (tiếp) tayh ipPhone=10.69.68.148 → IP VPN gán qua thuộc tính ipPhone (suy luận) | ảnh ADUC 12:01 | CR khoi-vpn-implement, open-questions #168 | Thêm bước ipPhone; chờ ipPhone khoint |
 | 2026-12-11 | (tiếp) khoint ipPhone=10.69.68.9 (Admin); .144-151 chỉ tayh .148 → chọn .145 | output PowerShell 12:03 | CR khoi-vpn-implement | Chờ DUYỆT |
 | 2026-12-11 | (tiếp) Đăng thực thi CR trên PDC 12:04 | ảnh PowerShell | CR khoi-vpn-implement (implemented) | AD đạt: khoint ∈ VPNImplementing, bỏ VPNAdmin, ipPhone .145. Còn verify FG khi Khôi VPN lại |
+| 2026-12-11 | CR-WFM-UAT2-DNS: thêm A + PTR `uat-wfm-app01` .121, `uat-wfm-db01` .122 trên DNS UAT `uat-ad` (agent chính, vai net-warden) | DNS .20 (chỉ đọc), console `uat-ad`, CR-WFM-APP B2 | [[2026-12-11-wfm-uat2-dns]], [[2026-12-11-wfm-uat-ol8-vm]], [[FHN01]] | Đạt 16:17, verify A/PTR cả 2 chiều. Ghi nhận: UAT_AD reboot 16:05 bởi tài khoản dangtp (không phải Claude) |

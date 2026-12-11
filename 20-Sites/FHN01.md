@@ -213,7 +213,7 @@ Nguồn: vCenter (data service + datastore browser, chỉ đọc), Unisphere RES
     - `UAT_WFM_App01_172.31.245.121` (vm-1099): host .26, SvrApp.06-Local.01, 8 vCPU / 16 GB (shares Low), đĩa 100 GB, NIC E1000 `PCCE3_UAT` MAC `00:50:56:ad:df:c2`. Hostname `uat-wfm-app01.pcce3uat.com`, IP 172.31.245.121/24.
     - Chung: clone từ template `Ol8.10-update-12012026`, kernel 4.18.0-553.89.1.el8_10, `/` xfs 96 GB (LVM `ol`), swap 4 GB, SELinux Disabled, firewalld active; GW .1, DNS/NTP .20 (chrony đồng bộ `uat-ad`), TZ Asia/Ho_Chi_Minh. Root reset qua `rd.break`; root và `baseuser` (wheel) mang mật khẩu mới Đăng đặt (lưu password manager). SSH mật khẩu bật, root login bật (như template).
     - Từ `app-01` (11/12 15:55): GitLab 10.189.120.23 HTTPS 302; HDS .53:1433, Finesse .56:8445/5223, `db-01`:22 đều mở.
-    - Chưa có bản ghi DNS A/PTR cho 2 tên mới. `UAT_WFM_172.31.245.120` (Ubuntu, bản 1) vẫn chạy, chờ CR xoá sau khi bản mới ổn.
+    - DNS UAT: A và PTR cho `uat-wfm-app01` (.121), `uat-wfm-db01` (.122) tạo 11/12 16:17 ([[2026-12-11-wfm-uat2-dns]]). `UAT_WFM_172.31.245.120` (Ubuntu, bản 1) vẫn chạy, chờ CR xoá sau khi bản mới ổn.
 
 ## Resource live 2026-12-03 (báo cáo giám đốc)
 Nguồn: vSphere Client chỉ đọc, khoảng 13:55–14:05, phiên `tinn@ccxbasebs.com`. Báo cáo: [[2026-12-03-resource-HN-DuyTan-PVB]].

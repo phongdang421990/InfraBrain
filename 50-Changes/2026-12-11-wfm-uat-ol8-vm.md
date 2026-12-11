@@ -172,7 +172,7 @@ GitLab trả mã HTTP (200/302) là runner trên VM dùng được; `FAIL`/000 t
 Power Off rồi **Delete from Disk** đúng 2 VM `UAT_WFM_App01_172.31.245.121`, `UAT_WFM_DB01_172.31.245.122`. Không ảnh hưởng `uat-wfm` hay template.
 
 ## 6. Việc còn mở
-- [ ] Bản ghi A/PTR `uat-wfm-app01`, `uat-wfm-db01` trên DNS AD UAT (change trên AD) nếu anh Quang cần tên.
+- [x] Bản ghi A/PTR `uat-wfm-app01`, `uat-wfm-db01` trên DNS AD UAT: xong 11/12 16:17 theo [[2026-12-11-wfm-uat2-dns]].
 - [ ] Chứng chỉ CA UAT cho tên mới (nếu dùng HTTPS bằng tên khác `uat-wfm`).
 - [ ] Anh Quang: vá OS (`dnf update`), firewalld, cài PostgreSQL/Redis/.NET/nginx, mount đĩa 400 GB của `db-01`.
 - [ ] Tài khoản HDS `wfmuser2` và supervisor Finesse `80090` dùng lại được; chuyển tenant/cấu hình (31 user UCRMV4, Tuân thủ) sang bản mới.
