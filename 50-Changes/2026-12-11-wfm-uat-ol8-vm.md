@@ -1,6 +1,6 @@
 ---
 type: change
-status: draft   # chờ Đăng duyệt "DUYỆT CR-WFM-UAT2-VM"
+status: approved
 risk: Thấp (chỉ tạo 2 VM mới từ template, không đổi host/vSwitch/FortiGate, không đụng uat-wfm đang chạy)
 window: "Giờ hành chính. Không gián đoạn dịch vụ nào"
 systems: [WFM UAT 2 VM (mới), ESXi 10.179.110.25, ESXi 10.179.110.26, SvrApp.05-Local.01, SvrApp.06-Local.01, port group PCCE3_UAT (VLAN 245), template Ol8.10-update-12012026]
@@ -50,7 +50,7 @@ Lệch tài liệu, có lý do: tài liệu ghi OS "Ubuntu 24.04 hoặc RHEL 9",
 | Gate | Điều kiện | Ai | Trạng thái |
 |---|---|---|---|
 | G1. IP trống | FortiGate FHN1: `get system arp \| grep 172.31.245.12` không có .121, .122 | Đăng | Mở (ping, PTR, vCenter đã đạt 11/12) |
-| G2. Tài khoản template | Không ai có mật khẩu root template. **Đăng chốt 11/12:** dùng template, reset root trên bản clone bằng `rd.break` (Khối R); template giữ nguyên. Đăng tự gõ mật khẩu mới, 2 VM khác nhau, lưu password manager | Đăng | **Đạt** (quyết định 11/12) |
+| G2. Tài khoản template | Anh Tín đã cấp mật khẩu root template cho Đăng (Đăng giữ, không vào vault). **Đăng chốt 11/12:** đăng nhập bằng mật khẩu đó; không được thì reset root trên bản clone bằng `rd.break` (Khối R). Dù cách nào, root 2 VM đều đổi sang mật khẩu mới, khác nhau, lưu password manager. Template giữ nguyên | Đăng | **Đạt** (quyết định 11/12) |
 | G3. Phân vai | Anh Quang nhận 2 VM sau bước 9, tự cài phần mềm | Đăng / anh Quang | Mở (chờ họp với anh Thanh) |
 
 ## 4. Các bước
@@ -61,18 +61,19 @@ Claude thao tác vCenter qua Chrome trong phiên Đăng đã đăng nhập. Cons
 | 0 (5') | Chỉ đọc: kiểm lại RAM .25/.26, datastore trống, vCenter Search tên/IP mới; Đăng chạy G1 | .25 còn ≥ 60 GB RAM, .26 ≥ 40 GB; Search rỗng; G1 rỗng | — |
 | 1 (10') | Template → **Clone to Virtual Machine**: tên, folder, host, datastore theo §2, disk format **Thin**, **không** customize guest, **không** power on | Task Clone Completed; VM ở đúng host/datastore | Delete from Disk **đúng tên VM** |
 | 2 (10') | **Edit Settings** VM vừa clone: CPU 8 (Cores per Socket 8), RAM theo §2, Shares Low (CPU, RAM); Hard disk 1 = 100 GB; `db-01` thêm Hard disk 400 GB Thin; NIC `PCCE3_UAT`, bỏ tick Connected và Connect At Power On; Notes theo §2 | Summary đúng §2 | Sửa lại hoặc Delete from Disk |
-| 3a (15') | Mở Web Console **trước**, rồi Power On; bắt màn hình GRUB, chạy **Khối R** (reset root). Lần boot tiếp theo SELinux relabel tự chạy rồi reboot 1 lần | Đăng nhập root bằng mật khẩu mới được | Power Off, Delete from Disk, clone lại. GRUB có mật khẩu hoặc đĩa LUKS → dùng nhánh rescue ở Khối R |
+| 3a (5') | Mở Web Console **trước**, rồi Power On. Đăng đăng nhập `root` bằng mật khẩu anh Tín cấp (Đăng tự gõ). **Tối đa 2 lần sai** (tránh khoá tài khoản nếu template bật faillock). Vào được: Đăng chạy `passwd root` đặt mật khẩu mới ngay, bỏ qua 3a-R | Đăng nhập được; `passwd` báo `all authentication tokens updated successfully` | Power Off |
+| 3a-R (15') | Chỉ khi 3a sai 2 lần: Restart Guest từ console (Ctrl+Alt+Del), bắt màn hình GRUB, chạy **Khối R** (reset root). Lần boot tiếp theo SELinux relabel tự chạy rồi reboot 1 lần | Đăng nhập root bằng mật khẩu mới được | Power Off, Delete from Disk, clone lại. GRUB có mật khẩu hoặc đĩa LUKS → dùng nhánh rescue ở Khối R |
 | 3b (10') | Đăng đăng nhập root. **Khối S** và **Khối U** (chỉ đọc) | OL 8.10; NIC chưa có link; đĩa 100 GB (`db-01` thêm 400 GB trống); danh sách user/key/sudo/repo ghi vào Kết quả | Power Off |
 | 3c (5') | Chỉ khi Khối U thấy `authorized_keys` hoặc user lạ: **Khối U-FIX** (đổi tên file key thành `.bak-cr`, khoá user lạ bằng `usermod -L`, không xoá). Claude báo danh sách, Đăng xác nhận trong chat trước khi chạy | Khối U chạy lại không còn key/user lạ hoạt động | `mv` ngược `.bak-cr`; `usermod -U` |
 | 4 (10') | **Khối ID**: đổi hostname, sinh lại `machine-id` và SSH host key | `hostnamectl` đúng tên; `/etc/machine-id` khác template; 3 key mới trong `/etc/ssh` | Power Off, Delete from Disk |
 | 5 (10') | **Khối G**: nới phân vùng và LV root lên hết 100 GB. Khối tự dừng nếu bố cục đĩa không như Khối S cho thấy | `df -h /` khoảng 96–98 GB | Không lùi được việc nới; nếu lỗi: Delete from Disk, clone lại |
 | 6 (10') | **Khối N** (IP tĩnh). Xong mới tick **Connected** trên vCenter | `ip -br a` đúng IP; ping GW .1 và DNS .20; `getent hosts uat-awds.pcce3uat.com` ra .53 | Bỏ tick Connected; `nmcli con mod … ipv4.method auto` |
 | 7 (5') | **Khối T** (chrony về .20) | `chronyc tracking`: Leap status Normal, offset < 1 s | Khôi phục `/etc/chrony.conf.bak-cr` |
-| 8 (2') | Đăng xác nhận mật khẩu root 2 VM đã lưu password manager (đặt ở bước 3a) | Đăng xác nhận | — |
+| 8 (2') | Đăng xác nhận mật khẩu root mới của 2 VM đã lưu password manager (đặt ở bước 3a hoặc 3a-R) | Đăng xác nhận | — |
 | 9 (5') | **Khối I** (chỉ đọc, kiểm luồng cho anh Quang) | In mã/OK cho GitLab, HDS, Finesse, db-01 từ app-01 | — |
 | 10 | Ghi kết quả, cập nhật [[FHN01]], [[WFM]]; báo anh Quang IP + cách nhận tài khoản | — | — |
 
-### Khối R (reset root trên bản clone, OL 8)
+### Khối R (reset root trên bản clone, OL 8; chỉ dùng ở bước 3a-R)
 1. Web Console: khi menu GRUB hiện, chọn kernel mặc định, bấm `e`.
 2. Dòng bắt đầu bằng `linux`: xuống cuối dòng, thêm ` rd.break` (nếu có `rhgb quiet` thì giữ nguyên). Bấm Ctrl+X.
 3. Tại dấu nhắc `switch_root:/#`:
@@ -180,10 +181,12 @@ Power Off rồi **Delete from Disk** đúng 2 VM `UAT_WFM_App01_172.31.245.121`,
 
 ## Phê duyệt
 - Mã duyệt: **"DUYỆT CR-WFM-UAT2-VM"**
-- Người duyệt:
-- Thời điểm duyệt:
+- Người duyệt: Đăng (chat: "DUYỆT CR-WFM-UAT2-VM")
+- Thời điểm duyệt: 2026-12-11 15:08
 
 ## Kết quả thực tế
 | Bước | Thời gian | Chi tiết | Đạt? |
 |---|---|---|---|
 | 0 (khảo sát trước, chỉ đọc) | 11/12 ~14:30–14:45 | Xem §1 | Đạt |
+| 0 (thực thi) | 11/12 15:09 | vCenter: host .25 RAM trống 99,35/383,21 GB (≥ 60 đạt), .26 trống 105,61/382,62 GB (≥ 40 đạt); SvrApp.05-Local.01 trống 2,55 TB, SvrApp.06-Local.01 trống 380,57 GB; Search `UAT_WFM` chỉ ra `UAT_WFM_172.31.245.120` (không trùng tên). G1 (ARP FortiGate) chờ Đăng | Đạt phần vCenter; chờ G1 |
+| G1 | 11/12 15:10 | Đăng chạy trên External-Primary (10.179.249.90): `get system arp \| grep 172.31.245.12` → **rỗng** (kể cả .120: entry đã hết hạn vì .120 im lặng). Bổ sung 15:11: Claude ping .120 (trả lời), .121/.122 (không) để FG ARP lại; nhờ Đăng chạy lại grep trước bước 6 (cắm NIC) — host chặn ICMP vẫn phải trả ARP | Đạt (kiểm lại trước bước 6) |
