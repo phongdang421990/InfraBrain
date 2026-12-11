@@ -65,5 +65,5 @@ Chạy ở tab Terminal `c7`, 2026-12-10 14:27–14:29.
 - Bước 6: Đăng đăng nhập được bằng `dangtp@basebs.com` và thấy đủ menu SuperAdmin (Đăng xác nhận 10/12). **Đạt. CR đóng.**
 
 ## Việc còn mở
-- Báo anh Kiệt đã tạo user. Mật khẩu `tayh` anh Kiệt gửi không đúng (#156).
+- ~~Báo anh Kiệt đã tạo user~~: không cần, Đăng toàn quyền LAB (Đăng 11/12). Mật khẩu `tayh` anh Kiệt gửi không đúng (#156).
 - Xoá file backup trong `/root` sau khi xác nhận xong, hoặc giữ theo quyết định của Đăng. Có **3 file**: `CR-LAB-AICC-USER-Users-20261210-142750.sql`, `-142830.sql`, `-142910.sql` (hai file đầu sinh ra từ hai lần dừng ở bước 3).

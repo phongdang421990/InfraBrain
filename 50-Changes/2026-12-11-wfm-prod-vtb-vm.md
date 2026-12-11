@@ -1,6 +1,6 @@
 ---
 type: change
-status: approved   # rev 3 Đăng gõ "DUYỆT CR-WFM-PROD-VM rev 3" 11/12 11:08 (giữ VLAN 289); đang thực hiện
+status: approved   # rev 3 duyệt 11:08; bước 0–2 xong 11:22 (2 VM đã tạo, chưa bật); chờ Đăng cài Ubuntu (bước 3)
 risk: Thấp (chỉ tạo VM mới, không đổi host/vSwitch/FortiGate)
 window: "Giờ hành chính, sau G1–G3. Không gián đoạn dịch vụ nào"
 systems: [WFM PROD (mới), ESXi 10.179.110.23, ESXi 10.179.110.24, Cust_SAN.BK, port group PCCE3-WFM (VLAN 289)]
@@ -124,6 +124,9 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub     # ghi lại, so ở lần S
 |---|---|---|
 | Duyệt | 11/12 10:51 | Đăng gõ "DUYỆT CR-WFM-PROD-VM", kèm "bạn vào kiểm tra đi" |
 | 0 | 11/12 10:52–10:55 | Chỉ đọc, vSphere Client qua Chrome, phiên `dangtp@ccxbasebs.com`.<br>• vCenter Search "172.31.89." và "172.31.189": **không có kết quả**; "WFM": chỉ port group `PCCE3-WFM` và `UAT_WFM_172.31.245.120` → chưa có VM WFM PROD.<br>• RAM: .22 71%, .24 62% (đạt ngưỡng). Port group `PCCE3-WFM` có trên .22 và .24. Cust_SAN.BK còn 5,75 TB (10:45).<br>• **Time Configuration:** .23 / .24 / .25 / .26 đúng giờ (10:54, NTP Running, `10.179.120.20`). **.22 SAI:** Date & Time `12/11/2026 6:51:46 PM` lúc máy trạm là 10:52 (**lệch khoảng +8 giờ**), NTP Client Enabled nhưng **NTP Service Stopped**, NTP server ghi **`10.189.120.20`** (có vẻ gõ nhầm từ `10.179.120.20`).<br>• **Verify bước 0 KHÔNG ĐẠT cho `db-01` trên .22** (quy tắc: giờ host lệch thì dừng; VMware Tools vẫn đặt giờ guest theo host khi bật máy, snapshot, vMotion; DB/Patroni/etcd/TLS nhảy giờ 8 tiếng là rủi ro). Dừng, không chạy bước 1.<br>• Folder (G4): không có folder WFM. Folder theo sản phẩm: `VTB uCRMv5`, `VTB uCRM v4`, `VTB CTI`…, và `VTB PROD's VMs`. Đề xuất đặt vào **`VTB PROD's VMs`** (không tạo folder mới, để không thêm change).<br>• Thấy trong inventory (gợi ý cho G3, chưa xác minh dịch vụ): `PCCE3-AD01_172.31.253.51`, `PCCE3-AD02_172.31.253.52`, `PCCE3-NTP01-172.31.253.53` |
+| 0 (rev 3) | 11/12 11:10 | Hosts: .23 RAM 70%, .24 62% (đạt). Cust_SAN.BK 5,75 TB trống (10:45; wizard 11:16 vẫn 5,75 TB). NTP .23/.24 đúng (10:54). ARP 172.31.189.x rỗng (Đăng 11:06) |
+| 1 | 11/12 11:16:32–11:16:35 | **Tạo `PROD_WFM_DB01_172.31.189.61`** (vm-1096), task "Create virtual machine" Completed, initiator `CCXBASEBS\dangtp`. Folder `VTB PROD's VMs`, host .23, Cust_SAN.BK, Ubuntu Linux (64-bit), VM version 13, 8 vCPU (1 socket × 8 core), 32 GB, Hard disk 1 60 GB **Thin** SCSI(0:0), Hard disk 2 300 GB **Thin** SCSI(1:0), 2 controller **VMware Paravirtual**, NIC VMXNET3 `PCCE3-WFM` **disconnected / không Connect At Power On**, CD = `[Infra_SVR.01] ISO-/ubuntu-24.04.5-live-server-amd64.iso` (Connect At Power On), BIOS, **không** đồng bộ giờ guest với host, `disk.EnableUUID=TRUE`. Storage usage 2,31 KB. Notes ghi lúc 11:17 |
+| 2 | 11/12 11:22:10–11:22:12 | **Tạo `PROD_WFM_App01_172.31.189.51`** (vm-1097), Completed, `CCXBASEBS\dangtp`. Host .24, Cust_SAN.BK, 8 vCPU (1 × 8), 16 GB, 60 GB + 60 GB Thin trên 2 PVSCSI, NIC `PCCE3-WFM` không Connect At Power On, CD ISO 24.04.5 Connect At Power On. Kiểm lại trong Edit Settings (Cancel, không đổi gì): time sync = false, `disk.EnableUUID` có trong Configuration Parameters. Storage usage 2,32 KB. Notes 11:22:46 |
 
 ## Việc còn mở
 - **Đề xuất sửa CR (cần Đăng duyệt lại):** đổi host `db-01` từ .22 sang **.23** (RAM 70%, còn khoảng 115 GB; NTP đúng; VM trên SAN nên không đổi datastore). Pha 2 `db-02` đặt .22 sau khi sửa NTP .22, hoặc host khác.

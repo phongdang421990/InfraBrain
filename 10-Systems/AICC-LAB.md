@@ -15,7 +15,7 @@ Nguồn: khảo sát chỉ đọc trên .202 ngày 2026-12-10 09:49 (Đăng tự
 |---|---|---|
 | App | `aicc-app01`, 172.23.90.202/24, gateway 172.23.90.254. VM `LAB_AICC_app01` | Khảo sát 10/12 |
 | DB | 172.23.90.203 (VM `LAB_AICC_DB01`, hostname `aicc-db01`), Debian 12, PostgreSQL 17.9, database `voicebot_db`, user `voicebot_user`. `log_statement = none` | Anh Kiệt 09/12; khảo sát chỉ đọc .203 10/12 |
-| Ai cài | Bên anh Khôi. Anh Kiệt không nắm hạ tầng | Anh Kiệt 09/12 |
+| Ai cài / quyền | Bên anh Khôi cài; anh Kiệt không nắm hạ tầng. **Đăng toàn quyền trên LAB**, thay đổi không cần hỏi hay báo anh Khôi, anh Kiệt (vẫn đi qua CR) | Anh Kiệt 09/12; Đăng 11/12 |
 | OS / tài nguyên | Debian 12; 2 vCPU, 7,8 GB RAM (dùng 2,6 GB); `/` 58 GB, đã dùng 48%; uptime 77 ngày | Khảo sát 10/12 |
 | Phiên bản AICC | **1.0.11** (`/opt/voicebot-publish/version.json`). Source cũ ở `/opt/voicebot-source` là 1.0.5. Cùng bản với [[Heineken]] | Khảo sát 10/12 |
 | Service | `aicc.service` (`dotnet /opt/voicebot-publish/VoiceBotConnector.dll`, user `voicebot`), `freeswitch`, `nginx` 1.22.1, `redis-server` (127.0.0.1), `coturn`. Có agent Veeam và Checkmk (6556) | Khảo sát 10/12 |
