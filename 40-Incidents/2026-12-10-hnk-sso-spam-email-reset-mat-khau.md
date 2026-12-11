@@ -107,6 +107,13 @@ Hỏi nhanh: nội dung 1 email (che link/mật khẩu) có ghi tên user đư�
 - Hôm nay 2 lần reset → khoảng 12 mail. Sau 10:41:13 không còn job lỗi → **hiện không còn spam, không cần recycle**.
 - Lặp lại mỗi khi reset/tạo user gặp dữ liệu thiếu, cho tới khi sửa dữ liệu (Kiệt) và lên 3.2.2.
 
+## ES SSO (đọc 2026-12-11 08:1x, user `elastic`, Chrome của Đăng, chỉ đọc)
+- Chỉ có 2 index: `sso_portal_actionloges` (~4.1k doc, 1.8 MB — nhật ký thao tác) và `sso_portal_asyncuserlogmodel` (1 doc). Health yellow vì 1 node mà replica = 1 (bình thường với 1 node). **Log ứng dụng (Serilog) không đẩy vào ES** → nguồn chính vẫn là file `E:\SSO\Logs\IAM_logs`.
+- Trường `createdDateT` lưu **giờ VN nhưng không kèm múi giờ** (ES hiểu là UTC) → khi lọc theo giờ VN thì ghi giờ VN, không thêm `+07:00`.
+- Lỗi có sẵn, **không liên quan spam**: module 55 báo `Object reference not set to an instance of an object` khoảng mỗi 10 phút, có từ 2026-07-10, vẫn còn tới 2026-12-11 08:10. [SL] job định kỳ (cron 10 phút). Ghi làm baseline trước upgrade, báo Kiệt.
+- 10/12 11:28 và 12:52: đăng nhập AICC bị `ABORT: unit not found for user.UnitId=` (UnitId rỗng) với userId=2 → còn user thiếu đơn vị sau vụ xoá dữ liệu 09/12; khớp loại lỗi null của job gửi mail.
+- Action 61 / module 85 "Gửi mail thành công" ngày 10/12: 08:44, 09:25, 10:30, 11:33, 11:34.
+
 ## Hướng xử lý
 1. Ngay: nếu là MemoryStorage → **recycle app pool IAM** là xoá hết job đang retry (change, qua CR). Nếu là SQL Server → xoá job trong DB Hangfire (CR).
 2. Ngắn hạn: dữ liệu đã sửa (Kiệt) → test reset 1 user, xem log không còn `Failed to process the job`.
