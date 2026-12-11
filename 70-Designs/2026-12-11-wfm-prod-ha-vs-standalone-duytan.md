@@ -12,6 +12,8 @@ tags: [design, wfm, vietinbank, prod, ha, standalone, capacity, fhn01]
 - **Liên quan:** [[WFM]] · [[VietinBank]] · [[FHN01]] · [[open-questions]] #122, #147, #166, #167
 
 > **Quyết định (Đăng chốt 11/12/2026 10:37, chat):** triển khai **phương án B (HA-ready)**. Pha 1: `db-01` + `app-01`; pha 2 thêm `db-02`, `app-02`, `witness-01`. Còn mở: #166, #167, mốc pha 2, rủi ro standalone pha 1 cần anh Thanh/anh Phong chấp nhận.
+>
+> **Đổi datastore pha 1 (Đăng chốt 11/12 10:44):** đặt **tạm `db-01` và `app-01` lên `Cust_SAN.BK`** (host vẫn .22 / .24); song song Đăng chạy CR-SWAP-LOCAL để giải phóng SAN. Lợi thêm cho pha 1: host chết vẫn bật lại VM trên host khác bằng tay. Pha 2: `db-02` phải khác host **và khác datastore** với `db-01`. CR: [[2026-12-11-wfm-prod-vtb-vm]].
 
 ## 1. Kết luận
 1. **Duy Tân đủ RAM/CPU cho cả HA đầy đủ** (khoảng 100–108 GB, trong biên an toàn N+1 khoảng 267 GB của cụm A-App). Điểm nghẽn là **lưu trữ**: SAN không còn chỗ an toàn cho workload khách hàng mới, nên WFM PROD (mọi phương án) phải nằm trên **SSD local của host**.
@@ -123,4 +125,5 @@ Rủi ro nghiệp vụ gắn với kết nối PROD: khi WFM ngừng (A, hoặc 
 ## Lịch sử
 - 2026-12-11 10:37: Đăng chốt phương án B.
 - 2026-12-11 ~10:45: kiểm lại vCenter Duy Tân live, bố trí giữ nguyên.
+- 2026-12-11 10:44: Đăng chốt pha 1 đặt tạm trên Cust_SAN.BK; soạn CR-WFM-PROD-VM.
 - 2026-12-11: soạn theo yêu cầu Đăng (vai si-architect). Chỉ đọc vault, chưa đọc lại vCenter, chưa đổi gì.

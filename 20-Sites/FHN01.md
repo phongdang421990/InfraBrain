@@ -183,6 +183,7 @@ Nguồn: vCenter (data service + datastore browser, chỉ đọc), Unisphere RES
   - **Port group:**
     - `PCCE3_UAT` (VLAN 245): nằm trên vSwitch1 của cả 6 host A-App, có 42 VM. Uplink 1000 Full: .26 là vmnic1 + vmnic7; .21 là vmnic1 + vmnic3.
     - `PCCE3-WFM` (VLAN 289): có trên 5 host, **0 VM**. Live 11/12: 5 host là .22–.26 (**.21 không có**), vẫn 0 VM.
+- **NTP host A-App live 2026-12-11 10:52–10:54** (Time Configuration, chỉ đọc): .23 / .24 / .25 / .26 đúng giờ, NTP Running, server `10.179.120.20`. **.22: lệch khoảng +8 giờ** (6:51 PM lúc thực tế 10:52), NTP Service **Stopped**, server **`10.189.120.20`** (nghi gõ nhầm). Ảnh hưởng `VTB_uCRMv5_DB01_172.31.90.101` trên .22. Xem [[2026-12-11-wfm-prod-vtb-vm]].
   - **PCCE UAT:**
     - Domain UAT là **`pcce3uat.com`** (theo PTR).
     - `UAT_AWDS_172.31.245.53`: TCP 1433 mở.
