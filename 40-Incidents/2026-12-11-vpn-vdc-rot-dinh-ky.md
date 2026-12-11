@@ -108,3 +108,14 @@ show interfaces <WAN> | include rate|error|reset|flap
 - Xác nhận cách RADIUS_2FA gán IP ([[open-questions]] #168) — quyết định H1.
 
 Liên quan: [[VDC-VNPT]], [[2026-12-11-ad-khoi-vpn-implement]], [[2026-12-01-fortigate-vdc-sslvpn-cve]], [[risk-register]].
+
+### 17:30–17:33 — kiểm thời điểm khởi động của sslvpnd (chưa ra kết quả)
+- `diagnose sys top-summary`: cột thời gian là CPU time, không phải uptime → không dùng được. Pipe vào `grep` làm lệnh lỗi (Broken pipe).
+- FortiOS 5.4.4 không có `diagnose sys process pidof`; `grep` không hỗ trợ `-e`/`-E`; `fnsysctl ps` không pipe được. Widget CLI Console trên GUI không cuộn được nên không tìm thấy dòng sslvpnd.
+- Thấy thêm: tiến trình `snifferd any host 10.128.133.38 and host 10.169.90.58 and (icmp or tcp port 443)` đang chạy (10.169.90.58 = VIP Cn247) — ai đó để packet capture chạy trên FG; chưa rõ của ai.
+- Bước tiếp (Đăng chạy trong PuTTY, chỉ đọc): `fnsysctl ps` → ghi các PID `/bin/sslvpnd`; rồi `fnsysctl ls -l /proc/<PID>` cho từng PID [KTC: thời gian của thư mục /proc/<PID> ≈ lúc tiến trình khởi động]. PID nào khởi động sau 12:52 hôm nay → worker sslvpnd đã restart.
+
+### 17:34 — `fnsysctl ps` (Đăng chạy, PuTTY)
+- Chỉ **một** tiến trình `/bin/sslvpnd` (PID 7015), cùng `info_sslvpnd` 15484. Các daemon khởi động cùng lúc boot có PID liền nhau 15456–15512 → sslvpnd đã được khởi động lại sau boot (PID đã quay vòng; PID thấp không cho biết thời điểm). Chưa có thời điểm: chạy `fnsysctl ls -l /proc/7015`.
+- **Giả thuyết "một tiến trình con sslvpnd chết" bị loại:** chỉ có 1 tiến trình, nếu nó restart thì mọi user rớt, nhưng 11:27 và 12:52 vẫn có user không rớt.
+- Giả thuyết còn lại [SL]: **mạng phía VDC chập chờn ngắn** (mất gói / nghẽn vài chục giây ở wan1 – RNET-01 – ISP). FortiClient đang truyền dữ liệu sẽ hết keepalive và ngắt; phiên đang rảnh và IPsec S2S (DPD) có thể trụ qua được. Hợp với "buổi chiều nặng hơn" (tải cao). Kiểm: PRTG VDC (ping/băng thông WAN quanh 11:27, 12:52), RNET-01 (`show interfaces` lỗi/drop, `show processes cpu history`, `show logging`), FG `diagnose hardware deviceinfo nic wan1` (lỗi/drop).
