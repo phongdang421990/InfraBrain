@@ -89,6 +89,28 @@ Nguồn:
 Kết quả CLI (Đăng chạy, điền theo mẫu ở mục 4 của runbook):
 - _(chưa có)_
 
+## SSL-VPN: nhóm nội bộ ↔ nhóm AD ↔ dải IP (config 18/11, chưa đối chiếu live)
+Portal nội bộ đều cấp IP từ `VPN-BaseBS_10.69.68.0/24`; policy riêng dùng dải con theo nhóm (cách gán IP: [[open-questions]] #168).
+
+| Nhóm FG | Match group (AD/RADIUS) | Dải IP (object) |
+|---|---|---|
+| VPNgrp-Admin | VPNAdmin | 10.69.68.8–15 |
+| VPNgrp-Ops | VPNTechTeam | 10.69.68.16–31 |
+| VPNgrp-Development | VPNDevelopment | 10.69.68.32–63 |
+| VPNgrp-Presale | VPNPresale | 10.69.68.64–79 |
+| VPNgrp-Integration | VPNIntegration | 10.69.68.80–95 |
+| VPNgrp-SI | VPNSI | 10.69.68.96–103 |
+| VPNgrp-Accountant | VPNAccountant | 10.69.68.112–127 |
+| VPNgrp-DevOps | VPNDevOps | 10.69.68.128–135 |
+| VPNgrp-Tester | VPNTester | 10.69.68.136–143 |
+| **VPNgrp-Implement (team triển khai)** | **VPNImplementing** | **10.69.68.144–151** |
+| VPNgrp-R&D | VPNR&D | 10.69.68.152–159 |
+| VPNgrp-Sale | VPNSale | 10.69.68.160–175 |
+| VPNgrp-Support | VPNSupport | 10.69.68.176–191 |
+| VPNgrp-Design | VPNDesign | 10.69.68.192–199 |
+
+Nguồn: file config FG VDC 18/11, khối `user group`, `vpn ssl settings`, `firewall address`, `firewall policy` (đọc 11/12). Policy riêng của team triển khai: [[2026-12-11-ad-khoi-vpn-implement]].
+
 ## Rủi ro
 Xem [[risk-register]]: chứng chỉ ESXi hết hạn, ESXi 6.0 / vCenter 6.7, datastore 84%, Po26 suy giảm, 39 policy ALL, NAT 2 tầng, SSL-VPN public, **SSL-VPN trên FortiOS 5.x hết hỗ trợ (R-036)**.
 
