@@ -30,7 +30,10 @@ tags: [incident, vpn, sslvpn, vdc, net-warden]
 | 11/12 11:30 | VPN | Khôi, Webex | "anh bị đụng IP nên cứ rớt hoài", nhờ đổi lại, bỏ workaround |
 | 11/12 11:30–11:31 | VPN | Phong, Tây | Phong: gần như 60–90 phút là rớt; Tây: rớt liên tục, nhất là buổi chiều |
 | 11/12 11:55 | FG | Đăng, `diagnose firewall auth list` | 20 phiên, IP đúng dải nhóm; Admin online .8/.10/.11/.15 (.9 không online) |
+| 11/12 11:27:31 | FG | log VPN | Rớt đồng loạt 6 user (2 IP public khác nhau) |
+| 11/12 12:52:14 | FG | log VPN | Rớt đồng loạt 6 user |
 | 11/12 12:04 | AD | Đăng, PDC | khoint: VPNAdmin → VPNImplementing, ipPhone .9 → .145 |
+| 11/12 17:20 | FG | Claude | Thử truy cập FG VDC: shell không tới được 10.169.x; GUI bị chặn do cert `Fortinet_Factory` tự ký; PuTTY chỉ cho click (không gõ được) → chờ Đăng dán output K2/K3/K5 CLI |
 
 ## Phân tích
 ### Vụ A — anh Khôi (đụng IP)
@@ -49,6 +52,22 @@ tags: [incident, vpn, sslvpn, vdc, net-warden]
 | — | idle-timeout (8 giờ) / auth-timeout (72 giờ) | **Không khớp** 60–90 phút → loại | config 18/11 |
 
 Câu hỏi tách nhánh quan trọng nhất: **các user rớt cùng một thời điểm hay mỗi người một giờ khác?**
+
+
+## Kết quả kiểm live FG VDC (11/12 17:21–17:27, Claude qua Chrome, phiên admin do Đăng đăng nhập; chỉ GET + lệnh `get/diagnose ... read`)
+**Hệ thống** [TL]: FortiOS **v5.4.4 build5968** (chốt câu #66 cho FG VDC → CVE-2018-13379 ngoài dải; CVE-2022-42475, CVE-2018-13382 trong dải). Uptime 2075 ngày. HA A-P, master FG201E4Q17901640, slave …631 đủ 2 member. RAM dùng ~57%; `diagnose vpn ssl statistics`: free 2,6/4,1 GB, SSLVPN state **normal**, peak 130 user, hiện 13.
+
+**Crashlog** [TL]: tháng 12 không có crash sslvpnd (chỉ pyfcgid – GUI, 10/12 09:13 và 11/12 11:00). Lịch sử sslvpnd: 2021-04-08 (5 lần status 0xf = bị kill/restart) và **2023-07-09 00:10:08 crash có backtrace, status 0xb (SIGSEGV)**. Crash sslvpnd SIGSEGV là dấu hiệu IOC Fortinet nêu cho CVE-2022-42475 → cần rà theo [[fortigate-sslvpn-cve-check]] / [[2026-12-01-fortigate-vdc-sslvpn-cve]] (C0: điều kiện dừng). Không phải nguyên nhân rớt hôm nay.
+
+**Log VPN 10/12 15:43 → 11/12 17:22** (81 trang, bỏ tunnel-stats) [TL]:
+- 120 SSL tunnel-down. Thời lượng phiên lúc rớt rất khác nhau (1 s → 42.000 s) → **không phải timeout cố định** 60–90 phút.
+- **2 đợt rớt đồng loạt:** 11:27:31–59 (phongth, hiepvt, khanhttq, khoint, tayh, hanntn) và 12:52:14–57 (phongth, trinhdh, khanhttq, anttt, kietct, huanvc). Mỗi đợt gồm user từ **2 IP public khác nhà mạng** (27.74.249.68 và 113.161.75.211) → không phải lỗi phía mạng người dùng.
+- Cùng lúc đó vẫn **có user không rớt** (dangtp .8 từ 08:00; thuyvn .116 từ 10/12 15:43, cùng IP public 113.161.75.211 với phongth; yenth .119) và **không thấy IPsec site-to-site có tên (REE.Office, Savills…) rớt** → không giống WAN/RNET-01 đứt hay HA failover (2 trường hợp này làm rớt tất cả).
+- Khôi: rớt 11:14, 11:27, 11:42 (IP .9) và **14:23, 16:35 sau khi đã sang .145** → **giả thuyết H1 "đụng IP" không đủ giải thích**; Khôi rớt chung với vụ B.
+- 23 lần `ssl-login-fail` lý do `sslvpn_login_unknown_user` (phongth, tayh, hiepvt, trongdv…) — user đúng nhưng RADIUS_2FA từ chối/timeout lúc đăng nhập lại; cần xem log RADIUS 10.169.120.26.
+- Sau ~17:25 trang VPN Events hiện "No matching entries" (có thể log xoay vòng; chưa rõ).
+
+**Đánh giá lại giả thuyết:** H2 (crash sslvpnd) – loại cho hôm nay; H3 (HA) và H4 (WAN) – không khớp vì có user không rớt; H1 – yếu. **Giả thuyết mới [SL]:** lỗi/restart một tiến trình con sslvpnd (5.4.4 chạy nhiều worker, mỗi worker giữ một nhóm phiên) mà không ghi crashlog, hoặc vấn đề phía RADIUS khi re-auth. Cần: `diagnose sys top` theo dõi PID sslvpnd qua một đợt rớt, `diagnose debug application sslvpnd -1` trong cửa sổ ngắn (là debug, ảnh hưởng CPU — cần Đăng đồng ý), log RADIUS 2FA.
 
 ## Kiểm tra (chỉ đọc, Đăng hoặc Tín chạy)
 **K1. AD — trùng / liền kề ipPhone (PowerShell trên PDC 10.169.120.20)**
